@@ -1,10 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { Menu, Button, Drawer, Typography, Space } from 'antd';
-import { MenuOutlined } from '@ant-design/icons';
-import { Link, useLocation } from 'react-router-dom';
+import { Menu, Button, Drawer, Tag, Space } from 'antd';
+import { MenuOutlined, LoginOutlined, LogoutOutlined, SettingOutlined, UserOutlined } from '@ant-design/icons';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import kescaLogo from '../../styles/images/logo_kesca.png';
-
-const { Title, Text } = Typography;
 
 const navItems = [
   { key: '/', label: 'Home' },
@@ -35,14 +34,15 @@ const innerStyle = {
   alignItems: 'center',
   justifyContent: 'space-between',
   height: 72,
-  gap: 16,
+  gap: 12,
 };
 
 export default function Header() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
 
-  // Determine currently selected menu key based on location.pathname
   const selectedKey = useMemo(() => {
     const path = location.pathname;
     if (path === '/') return '/';
@@ -68,6 +68,12 @@ export default function Header() {
       ),
     }));
   }, [selectedKey]);
+
+  const handleLogout = async () => {
+    await logout();
+    setDrawerOpen(false);
+    navigate('/');
+  };
 
   return (
     <header style={headerStyle}>
@@ -106,7 +112,7 @@ export default function Header() {
           </span>
         </Link>
 
-        {/* Desktop Navigation Menu (disabledOverflow guarantees menu never collapses into ...) */}
+        {/* Desktop Navigation Menu */}
         <nav
           className="desktop-nav"
           style={{
@@ -115,6 +121,7 @@ export default function Header() {
             justifyContent: 'flex-end',
             flex: '1 1 auto',
             minWidth: 0,
+            gap: 8,
           }}
         >
           <Menu
@@ -127,10 +134,37 @@ export default function Header() {
               background: 'transparent',
               lineHeight: '70px',
               minWidth: 0,
-              width: '100%',
+              flex: '1 1 auto',
               justifyContent: 'flex-end',
             }}
           />
+
+          {/* Auth Status */}
+          <Space size={8} style={{ flexShrink: 0 }}>
+            {user ? (
+              <>
+                <Tag color="#1B4F72" icon={<UserOutlined />} style={{ margin: 0 }}>
+                  {user.name || user.email} ({user.role})
+                </Tag>
+                {user.role === 'admin' && (
+                  <Link to="/admin">
+                    <Button size="small" icon={<SettingOutlined />} style={{ borderColor: '#1B4F72', color: '#1B4F72' }}>
+                      Admin
+                    </Button>
+                  </Link>
+                )}
+                <Button size="small" icon={<LogoutOutlined />} onClick={handleLogout}>
+                  Logout
+                </Button>
+              </>
+            ) : (
+              <Link to="/login">
+                <Button size="small" type="primary" icon={<LoginOutlined />} style={{ background: '#1B4F72', borderColor: '#1B4F72' }}>
+                  Sign In
+                </Button>
+              </Link>
+            )}
+          </Space>
         </nav>
 
         {/* Mobile Hamburger Button */}
@@ -167,10 +201,35 @@ export default function Header() {
           items={menuItems}
           style={{ border: 'none', fontSize: 16 }}
         />
+        <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid #eee' }}>
+          {user ? (
+            <Space direction="vertical" style={{ width: '100%' }}>
+              <Tag color="#1B4F72" icon={<UserOutlined />}>
+                {user.name || user.email} ({user.role})
+              </Tag>
+              {user.role === 'admin' && (
+                <Link to="/admin" onClick={() => setDrawerOpen(false)}>
+                  <Button block icon={<SettingOutlined />}>
+                    Admin Dashboard
+                  </Button>
+                </Link>
+              )}
+              <Button block danger icon={<LogoutOutlined />} onClick={handleLogout}>
+                Logout
+              </Button>
+            </Space>
+          ) : (
+            <Link to="/login" onClick={() => setDrawerOpen(false)}>
+              <Button type="primary" block icon={<LoginOutlined />} style={{ background: '#1B4F72' }}>
+                Sign In
+              </Button>
+            </Link>
+          )}
+        </div>
       </Drawer>
 
       <style>{`
-        @media (max-width: 1030px) {
+        @media (max-width: 1120px) {
           .desktop-nav {
             display: none !important;
           }
@@ -183,11 +242,10 @@ export default function Header() {
           display: flex !important;
         }
         .desktop-nav .ant-menu-item {
-          padding: 0 14px !important;
+          padding: 0 11px !important;
         }
         .desktop-nav .ant-menu-item-selected {
           color: #1B4F72 !important;
-          // border-bottom: 3px solid #1B4F72 !important;
         }
       `}</style>
     </header>

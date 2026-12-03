@@ -1,30 +1,30 @@
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
-function getToken() {
-  return localStorage.getItem('kesca_token');
-}
+const BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
 async function request(method, path, body) {
   const headers = { 'Content-Type': 'application/json' };
-  const token = getToken();
-  if (token) headers['Authorization'] = `Bearer ${token}`;
 
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
     headers,
+    credentials: 'include',
     body: body ? JSON.stringify(body) : undefined,
   });
 
-  if (res.status === 401) {
-    localStorage.removeItem('kesca_token');
-    window.location.href = '/admin/login';
-    return;
+  let data = null;
+  const contentType = res.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) {
+    data = await res.json();
   }
 
-  const data = await res.json();
   if (!res.ok) {
-    throw data.error || { code: 'UNKNOWN', message: 'An error occurred.' };
+    const err = (data && data.error) || {
+      code: res.status === 401 ? 'UNAUTHORIZED' : res.status === 403 ? 'FORBIDDEN' : 'UNKNOWN',
+      message: res.statusText || 'An error occurred.',
+    };
+    err.status = res.status;
+    throw err;
   }
+
   return data;
 }
 

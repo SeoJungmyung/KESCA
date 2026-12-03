@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Typography, Card, Button, Tag, Space, Modal, Form, Input, message, Alert, List } from 'antd';
+import { Row, Col, Typography, Card, Button, Tag, Space, Modal, Form, Input, Radio, message } from 'antd';
 import {
   BookOutlined,
   CheckCircleOutlined,
@@ -10,57 +10,45 @@ import {
   ArrowRightOutlined,
   UsergroupAddOutlined,
 } from '@ant-design/icons';
-import { Link } from 'react-router-dom';
-import { getCourses } from '../../api/courses';
-import { submitInquiry } from '../../api/inquiries';
+import { Link, useNavigate } from 'react-router-dom';
+import { getCourses, enrollCourse } from '../../api/courses';
+import { useAuth } from '../../context/AuthContext';
 import SectionTitle from '../../components/common/SectionTitle';
 
 const { Title, Paragraph, Text } = Typography;
 
 const fallbackCourses = [
   {
-    id: 'course-1',
-    title: 'Restaurant Owner Orientation: Fire & Ventilation Protection',
-    level: 'Restaurant Owners & Managers',
-    is_free: true,
-    price_cents: 0,
+    id: 'commercial-cooking-operations',
+    title: 'Inspecting Ventilation Systems for Commercial Cooking Operations',
+    subtitle: 'Supplementary Training for Inspectors (2022 Commercial Cooking Operations)',
+    level: 'Inspectors, Contractors & Restaurant Owners',
+    owner_price_label: 'Free',
+    employee_price_label: 'Inquire',
     description:
-      'A non-technical, high-impact orientation designed exclusively for restaurant operators, property managers, and commercial kitchen owners. Learn what the preventative maintenance code mandates, how to recognize dangerous grease accumulation, and how to verify contractor credentials before liability hits.',
-    modules: [
-      'Understanding NFPA 96 & the Municipal Fire Safety Inspection process',
-      'The true costs of neglected ductwork: insurance denials and business closure',
-      'How to spot inadequate cleaning: why wiping the hood canopy is not enough',
-      'How to read and audit contractor Before/After photo reports',
+      'This Air-Medics Inc. training course on Inspecting Ventilation Control Systems for Commercial Cooking Operations is designed to provide restaurant exhaust cleaning contractors, fire, health and building inspectors with state-of-the-art research and tools to ensure the maintenance of clean and healthy kitchen exhaust systems in commercial cooking operations.',
+    highlights: [
+      'Part 1 A: Course Introduction, Background, Objectives & Prerequisites',
+      'Part 1 B: Understanding Inspection Goals & NFPA 96 Inspection Tasks',
+      'Part 1 C: Identifying Fire Hazards, Exhaust Ducts, Make-Up Air & Water Disposal',
+      'Part 1 D: Scheduling Inspections & Frequency Requirements (NFPA 96 Ch. 11)',
+      'Part 2 & Part 3: System-Specific Inspections & Enforcement (Coming Soon)',
     ],
   },
   {
-    id: 'course-2',
-    title: 'Kitchen Exhaust Cleaning Fundamentals',
-    level: 'Technician Level 1',
-    is_free: false,
-    price_cents: 29900,
+    id: 'duct-cleaning',
+    title: 'Duct Cleaning',
+    subtitle: 'Commercial Kitchen Exhaust, HVAC, Coils & Access Door Installation',
+    level: 'Technicians & Crew Supervisors',
+    owner_price_label: 'Free',
+    employee_price_label: 'Inquire',
     description:
-      'Comprehensive technical curriculum for kitchen exhaust cleaning technicians. Covers full system degreasing to bare metal, hood canopy systems, baffle filter maintenance, vertical/horizontal duct scraping, and rooftop fan washdown.',
-    modules: [
-      'Chemical safety, caustic degreasers, personal protective equipment (PPE)',
-      'Horizontal duct entry, access panel sealing, and gasket replacement',
-      'Exhaust fan hinge kit installation and electrical safety isolation',
-      'Digital Before/After photo submission and geotagging compliance',
-    ],
-  },
-  {
-    id: 'course-3',
-    title: 'Supervision, Quality Control & Safety Management',
-    level: 'Supervisor Level 2',
-    is_free: false,
-    price_cents: 39900,
-    description:
-      'Advanced management training for crew leads, operations managers, and business owners. Emphasizes on-site hazard assessment, crew safety protocols, job sign-offs, and compliance reporting.',
-    modules: [
-      'Supervising on-site crew safety and confined-space duct protocols',
-      'Make-up air supply balancing and rooftop static pressure fundamentals',
-      'Fire suppression system fusible link safeguards and emergency reset procedures',
-      'Customer audit presentations and certificate issuance workflows',
+      'Practical field training manual covering duct cleaning procedures, high-pressure and manual kitchen exhaust cleaning, access door installation, coils and grilles, toilet exhaust ducts, vacuum setup, walk-in refrigeration systems, and fan coil units.',
+    highlights: [
+      'Module 1: General Duct & Return Air Cleaning Procedures',
+      'Module 2: Access Door Installation (Latch, Sandwich & Sheet Metal) & Vacuum Setup',
+      'Module 3: Two-Operator Kitchen Exhaust Pressure Washing & Manual Scraping',
+      'Module 4: Walk-In Refrigeration & Fan Coil Unit Decontamination',
     ],
   },
 ];
@@ -71,6 +59,8 @@ export default function EducationPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [form] = Form.useForm();
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
   useEffect(() => {
     getCourses()
@@ -87,6 +77,15 @@ export default function EducationPage() {
   }, []);
 
   const handleEnrollClick = (course) => {
+    if (!user) {
+      message.info('Please sign in to enroll in a course.');
+      navigate('/login');
+      return;
+    }
+    if (user.role === 'visitor') {
+      message.warning('Visitor accounts are read-only. Please contact KESCA to upgrade to a business or inspector account.');
+      return;
+    }
     setSelectedCourse(course);
     setModalOpen(true);
   };
@@ -94,17 +93,15 @@ export default function EducationPage() {
   const handleEnrollSubmit = async (values) => {
     setSubmitting(true);
     try {
-      await submitInquiry({
-        name: values.name,
-        email: values.email,
-        phone: values.phone,
-        message: `Course Enrollment Request: "${selectedCourse?.title}" (${selectedCourse?.is_free ? 'FREE' : `$${(selectedCourse?.price_cents / 100).toFixed(2)}`}). Organization: ${values.organization || 'Individual'}. Notes: ${values.notes || 'None'}`,
+      await enrollCourse(selectedCourse.id, {
+        applicant_type: values.applicant_type,
+        notes: values.notes,
       });
-      message.success('Enrollment request submitted! We will email you with syllabus details and next steps.');
+      message.success('Enrollment recorded! You can view course materials anytime.');
       setModalOpen(false);
       form.resetFields();
-    } catch {
-      message.error('Failed to submit enrollment. Please reach out to info@airadvocates.net.');
+    } catch (err) {
+      message.error(err.message || 'Could not complete enrollment.');
     } finally {
       setSubmitting(false);
     }
@@ -122,158 +119,147 @@ export default function EducationPage() {
             Accredited Kitchen Exhaust Education
           </Title>
           <Paragraph style={{ color: 'rgba(255,255,255,0.85)', fontSize: 18, maxWidth: 800, margin: '0 auto' }}>
-            Education is our core mission. We empower restaurant owners with free preventative maintenance guidance
-            and train professional technicians to the highest national standards.
+            Education is our core mission. Business owners receive free access to understand the standard,
+            while employees and technicians train to become certified professionals.
           </Paragraph>
         </div>
       </div>
 
-      {/* Hero: FREE Owner Orientation Callout (Meeting Decision #4) */}
-      <section className="section" style={{ paddingTop: 40, paddingBottom: 40 }}>
+      {/* Pricing Model Callout */}
+      <section className="section" style={{ paddingTop: 40, paddingBottom: 24 }}>
         <div className="container">
           <Card
             style={{
               background: 'linear-gradient(135deg, #FFF9F0 0%, #FFF2E0 100%)',
               border: '2px solid #E67E22',
               borderRadius: 16,
-              boxShadow: '0 8px 30px rgba(230, 126, 34, 0.15)',
             }}
-            bodyStyle={{ padding: 36 }}
+            bodyStyle={{ padding: 28 }}
           >
-            <Row gutter={[36, 24]} align="middle">
+            <Row gutter={[24, 16]} align="middle">
               <Col xs={24} md={16}>
                 <Space style={{ marginBottom: 8 }}>
                   <Tag color="#E67E22" icon={<GiftOutlined />} style={{ fontSize: 14, padding: '4px 10px' }}>
-                    100% FREE RESOURCE
+                    BUSINESS OWNERS: FREE
                   </Tag>
-                  <Tag color="#1B4F72">For Restaurant &amp; Commercial Kitchen Owners</Tag>
+                  <Tag color="#1B4F72" style={{ fontSize: 14, padding: '4px 10px' }}>
+                    EMPLOYEES: INQUIRE FOR PRICING
+                  </Tag>
                 </Space>
-                <Title level={2} style={{ color: '#1B4F72', marginTop: 8, marginBottom: 12 }}>
-                  Free Restaurant Owner Orientation
+                <Title level={3} style={{ color: '#1B4F72', marginTop: 4, marginBottom: 8 }}>
+                  Free for Business Owners · Employee Training Available
                 </Title>
-                <Paragraph style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.8 }}>
-                  Most restaurant owners don't realize their fire insurance can be voided if kitchen exhaust cleaning isn't completed to bare metal. Our free orientation teaches you what the law requires, how to audit duct cleanliness, and how regular maintenance saves thousands in energy bills.
+                <Paragraph style={{ fontSize: 15, color: '#4A5568', margin: 0 }}>
+                  Restaurant and building owners get free access to learn what the preventative maintenance code requires.
+                  Employee and technician certification pricing is available upon inquiry.
                 </Paragraph>
-                <Row gutter={[16, 12]}>
-                  <Col xs={24} sm={12}>
-                    <Text strong style={{ color: '#1B4F72' }}>
-                      <CheckCircleOutlined style={{ color: '#27AE60', marginRight: 8 }} />
-                      No credit card or membership required
-                    </Text>
-                  </Col>
-                  <Col xs={24} sm={12}>
-                    <Text strong style={{ color: '#1B4F72' }}>
-                      <CheckCircleOutlined style={{ color: '#27AE60', marginRight: 8 }} />
-                      Self-paced online format (~45 mins)
-                    </Text>
-                  </Col>
-                </Row>
               </Col>
-              <Col xs={24} md={8} style={{ textAlign: 'center' }}>
-                <Button
-                  type="primary"
-                  size="large"
-                  onClick={() => handleEnrollClick(courses[0] || fallbackCourses[0])}
-                  style={{
-                    background: '#E67E22',
-                    borderColor: '#E67E22',
-                    fontSize: 17,
-                    fontWeight: 700,
-                    height: 52,
-                    padding: '0 36px',
-                    boxShadow: '0 4px 15px rgba(230, 126, 34, 0.4)',
-                  }}
-                  icon={<BookOutlined />}
-                >
-                  Start Free Orientation
-                </Button>
-                <Text type="secondary" style={{ display: 'block', marginTop: 12, fontSize: 13 }}>
-                  Instant access • Volunteer educational initiative
-                </Text>
+              <Col xs={24} md={8} style={{ textAlign: 'right' }}>
+                <Link to="/contact">
+                  <Button
+                    type="primary"
+                    size="large"
+                    style={{ background: '#E67E22', borderColor: '#E67E22', fontWeight: 700, height: 48 }}
+                  >
+                    Inquire About Employee Pricing
+                  </Button>
+                </Link>
               </Col>
             </Row>
           </Card>
         </div>
       </section>
 
-      {/* All Courses Catalog */}
+      {/* Courses Catalog */}
       <section className="section section-alt">
         <div className="container">
           <SectionTitle
-            title="Professional Course Catalog"
-            subtitle="Industry-recognized qualifications for technicians, supervisors, and operations managers."
+            title="KESCA Training Courses"
+            subtitle="Click any course to view the full curriculum, sections, and training materials."
           />
-          <Row gutter={[32, 32]}>
-            {courses.map((course) => (
-              <Col xs={24} lg={8} key={course.id}>
-                <Card
-                  hoverable
-                  style={{
-                    height: '100%',
-                    borderRadius: 12,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                  }}
-                  bodyStyle={{ padding: 28 }}
-                >
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-                      <Tag color={course.is_free ? 'orange' : '#1B4F72'} style={{ fontSize: 13, padding: '2px 8px' }}>
-                        {course.level}
-                      </Tag>
-                      <Text strong style={{ fontSize: 20, color: course.is_free ? '#27AE60' : '#1B4F72' }}>
-                        {course.is_free ? 'FREE' : `$${(course.price_cents / 100).toFixed(2)}`}
-                      </Text>
+          <Row gutter={[32, 32]} justify="center">
+            {courses.map((course) => {
+              const items = course.highlights || (course.parts && course.parts[0] ? course.parts[0].sections.map((s) => s.title) : []);
+              return (
+                <Col xs={24} lg={12} key={course.id}>
+                  <Card
+                    hoverable
+                    style={{
+                      height: '100%',
+                      borderRadius: 12,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
+                    }}
+                    bodyStyle={{ padding: 28 }}
+                  >
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                        <Tag color="#1B4F72" style={{ fontSize: 13, padding: '2px 8px' }}>
+                          {course.level}
+                        </Tag>
+                        <Space>
+                          <Tag color="green">Owners: {course.owner_price_label || 'Free'}</Tag>
+                          <Tag color="orange">Employees: {course.employee_price_label || 'Inquire'}</Tag>
+                        </Space>
+                      </div>
+
+                      <Title level={3} style={{ color: '#1B4F72', marginTop: 4, marginBottom: 6 }}>
+                        <Link to={`/education/${course.id}`} style={{ color: '#1B4F72' }}>
+                          {course.title}
+                        </Link>
+                      </Title>
+                      {course.subtitle && (
+                        <Text type="secondary" style={{ display: 'block', marginBottom: 12, fontSize: 14 }}>
+                          {course.subtitle}
+                        </Text>
+                      )}
+
+                      <Paragraph style={{ color: '#555', fontSize: 15 }}>
+                        {course.description}
+                      </Paragraph>
+
+                      <div style={{ margin: '16px 0', borderTop: '1px solid #f0f0f0', paddingTop: 12 }}>
+                        <Text strong style={{ fontSize: 13, color: '#888', display: 'block', marginBottom: 8 }}>
+                          Course Structure:
+                        </Text>
+                        {items.map((item, idx) => (
+                          <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 6 }}>
+                            <CheckCircleOutlined style={{ color: '#27AE60', marginTop: 4 }} />
+                            <Text style={{ fontSize: 14, color: '#4A5568' }}>{item}</Text>
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <Title level={4} style={{ color: '#1B4F72', marginTop: 8, marginBottom: 12 }}>
-                      {course.title}
-                    </Title>
-                    <Paragraph style={{ color: '#555', fontSize: 14, minHeight: 60 }}>
-                      {course.description}
-                    </Paragraph>
-                    <div style={{ margin: '16px 0', borderTop: '1px solid #f0f0f0', paddingTop: 12 }}>
-                      <Text strong style={{ fontSize: 13, color: '#888', display: 'block', marginBottom: 8 }}>
-                        Course Modules Included:
-                      </Text>
-                      <List
-                        size="small"
-                        dataSource={course.modules || []}
-                        renderItem={(mod) => (
-                          <List.Item style={{ padding: '4px 0', border: 'none' }}>
-                            <Space align="start">
-                              <CheckCircleOutlined style={{ color: '#27AE60', fontSize: 13, marginTop: 4 }} />
-                              <Text style={{ fontSize: 13, color: '#4A5568' }}>{mod}</Text>
-                            </Space>
-                          </List.Item>
-                        )}
-                      />
+
+                    <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid #eee', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                      <Link to={`/education/${course.id}`} style={{ flex: 1 }}>
+                        <Button
+                          type="primary"
+                          block
+                          style={{ background: '#1B4F72', borderColor: '#1B4F72', height: 44, fontWeight: 600 }}
+                          icon={<BookOutlined />}
+                        >
+                          View Course Details
+                        </Button>
+                      </Link>
+                      <Button
+                        onClick={() => handleEnrollClick(course)}
+                        style={{ height: 44, borderColor: '#E67E22', color: '#E67E22', fontWeight: 600 }}
+                        icon={<ArrowRightOutlined />}
+                      >
+                        Enroll
+                      </Button>
                     </div>
-                  </div>
-                  <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid #eee' }}>
-                    <Button
-                      type="primary"
-                      block
-                      onClick={() => handleEnrollClick(course)}
-                      style={{
-                        background: course.is_free ? '#E67E22' : '#1B4F72',
-                        borderColor: course.is_free ? '#E67E22' : '#1B4F72',
-                        height: 44,
-                        fontWeight: 600,
-                      }}
-                      icon={<ArrowRightOutlined />}
-                    >
-                      {course.is_free ? 'Register for Free' : 'Enroll in Course'}
-                    </Button>
-                  </div>
-                </Card>
-              </Col>
-            ))}
+                  </Card>
+                </Col>
+              );
+            })}
           </Row>
         </div>
       </section>
 
-      {/* Why Educated Cleaning Saves Money (Economic Payback) */}
+      {/* Economic Payback */}
       <section className="section">
         <div className="container">
           <SectionTitle
@@ -286,7 +272,7 @@ export default function EducationPage() {
                 <DollarCircleOutlined style={{ fontSize: 36, color: '#27AE60', marginBottom: 12 }} />
                 <Title level={4} style={{ color: '#1B4F72' }}>Lower Electricity</Title>
                 <Paragraph style={{ color: '#666', fontSize: 14 }}>
-                  Clean fan impellers and ducts restore designed aerodynamic static pressure, reducing electrical draw by up to 20%.
+                  Clean fan impellers and ducts restore designed aerodynamic static pressure and reduce strain on motors.
                 </Paragraph>
               </Card>
             </Col>
@@ -329,41 +315,25 @@ export default function EducationPage() {
         footer={null}
         destroyOnClose
       >
-        <Paragraph style={{ color: '#666', marginBottom: 20 }}>
-          {selectedCourse?.is_free
-            ? 'Enter your contact details to receive complimentary access to the orientation course materials.'
-            : `Please provide your details below. Tuition: $${((selectedCourse?.price_cents || 0) / 100).toFixed(2)}. An invoice and syllabus will be delivered to your email.`}
-        </Paragraph>
-        <Form form={form} layout="vertical" onFinish={handleEnrollSubmit}>
-          <Form.Item name="name" label="Full Name" rules={[{ required: true, message: 'Please enter your name' }]}>
-            <Input placeholder="John Doe" />
+        <Form form={form} layout="vertical" onFinish={handleEnrollSubmit} initialValues={{ applicant_type: 'owner' }}>
+          <Form.Item name="applicant_type" label="Enrollment Type">
+            <Radio.Group>
+              <Radio value="owner">Business Owner (Free)</Radio>
+              <Radio value="employee">Employee / Technician (Inquire for Pricing)</Radio>
+            </Radio.Group>
           </Form.Item>
-          <Form.Item name="email" label="Email Address" rules={[{ required: true, type: 'email', message: 'Please enter a valid email' }]}>
-            <Input placeholder="john@example.com" />
+          <Form.Item name="notes" label="Notes (optional)">
+            <Input.TextArea rows={3} placeholder="Company name, team size, or questions..." />
           </Form.Item>
-          <Form.Item name="phone" label="Phone Number" rules={[{ required: true, message: 'Please enter your phone number' }]}>
-            <Input placeholder="(416) 555-0199" />
-          </Form.Item>
-          <Form.Item name="organization" label="Restaurant or Company Name">
-            <Input placeholder="Acme Bistro / CleanVent Ltd." />
-          </Form.Item>
-          <Form.Item name="notes" label="Additional Notes (optional)">
-            <Input.TextArea rows={3} placeholder="Tell us about your team size or specific learning goals..." />
-          </Form.Item>
-          <Form.Item>
+          <Form.Item style={{ marginBottom: 0 }}>
             <Button
               type="primary"
               htmlType="submit"
               loading={submitting}
               block
-              style={{
-                background: selectedCourse?.is_free ? '#E67E22' : '#1B4F72',
-                borderColor: selectedCourse?.is_free ? '#E67E22' : '#1B4F72',
-                height: 44,
-                fontSize: 16,
-              }}
+              style={{ background: '#1B4F72', borderColor: '#1B4F72', height: 44 }}
             >
-              {selectedCourse?.is_free ? 'Confirm Free Access' : 'Submit Enrollment Request'}
+              Confirm Enrollment
             </Button>
           </Form.Item>
         </Form>

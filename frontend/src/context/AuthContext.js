@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { login as apiLogin, getMe } from '../api/auth';
+import { login as apiLogin, logout as apiLogout, getMe } from '../api/auth';
 
 const AuthContext = createContext(null);
 
@@ -8,26 +8,31 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const token = localStorage.getItem('kesca_token');
-    if (token) {
-      getMe()
-        .then(setUser)
-        .catch(() => localStorage.removeItem('kesca_token'))
-        .finally(() => setLoading(false));
-    } else {
-      setLoading(false);
-    }
+    getMe()
+      .then((res) => {
+        if (res && res.authenticated && res.user) {
+          setUser(res.user);
+        } else {
+          setUser(null);
+        }
+      })
+      .catch(() => setUser(null))
+      .finally(() => setLoading(false));
   }, []);
 
   const login = async (email, password) => {
-    const { token, user } = await apiLogin(email, password);
-    localStorage.setItem('kesca_token', token);
-    setUser(user);
-    return user;
+    const res = await apiLogin(email, password);
+    const loggedInUser = res ? res.user : null;
+    setUser(loggedInUser);
+    return loggedInUser;
   };
 
-  const logout = () => {
-    localStorage.removeItem('kesca_token');
+  const logout = async () => {
+    try {
+      await apiLogout();
+    } catch {
+      // Ignore network errors during logout
+    }
     setUser(null);
   };
 
