@@ -172,7 +172,7 @@ backend/
 
 | Table | Key columns |
 |---|---|
-| `users` | id, name, email (unique), password_hash, role (`admin` / `business` / `inspector` / `visitor`), created_at |
+| `users` | id, name, email (unique), password_hash, role (`admin` / `business` / `inspector` / `educator` / `visitor`), created_at |
 | `businesses` | id, name, province, city, address, latitude, longitude, phone, email, website, services, certified (boolean), certification_id (FK), created_at |
 | `certifications` | id, name, level (`Technician` / `Supervisor` / `Inspector`), description |
 | `standards` | id, title, body, category (`cleaning` / `inspection` / `maintenance`) |

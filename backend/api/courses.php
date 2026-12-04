@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../auth.php';
+require_once __DIR__ . '/../db.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     jsonError('METHOD_NOT_ALLOWED', 'Only GET is allowed.', 405);
@@ -206,11 +207,61 @@ if (isset($_GET['id']) && $_GET['id'] !== '') {
     $id = trim($_GET['id']);
     foreach ($courses as $course) {
         if ($course['id'] === $id) {
+            $user = getCurrentUser();
+            print_r($user);
+            exit;
+            if ($user === null) {
+                jsonError('UNAUTHORIZED', 'Please sign in to view this course.', 401);
+            }
+            if ($user['role'] !== 'admin') {
+                $pdo = getDb();
+                $stmt = $pdo->prepare(
+                    'SELECT id FROM enrollments WHERE user_id = :user_id AND course_id = :course_id AND status = :status LIMIT 1'
+                );
+                $stmt->execute(array(
+                    ':user_id' => $user['id'],
+                    ':course_id' => $id,
+                    ':status' => 'enrolled',
+                ));
+                if ($stmt->fetch() === false) {
+                    jsonError('FORBIDDEN', 'Enrollment required to view this course.', 403);
+                }
+            }
             jsonResponse($course);
         }
     }
     jsonError('NOT_FOUND', 'Course not found.', 404);
 }
 
-jsonResponse($courses);
+$summary = array();
+foreach ($courses as $course) {
+    $parts = array();
+    foreach ($course['parts'] as $part) {
+        $sections = array();
+        foreach ($part['sections'] as $sec) {
+            $sections[] = array(
+                'code' => $sec['code'],
+                'title' => $sec['title'],
+            );
+        }
+        $parts[] = array(
+            'part' => $part['part'],
+            'title' => $part['title'],
+            'status' => $part['status'],
+            'note' => isset($part['note']) ? $part['note'] : null,
+            'sections' => $sections,
+        );
+    }
+    $summary[] = array(
+        'id' => $course['id'],
+        'title' => $course['title'],
+        'subtitle' => $course['subtitle'],
+        'level' => $course['level'],
+        'owner_price_label' => $course['owner_price_label'],
+        'employee_price_label' => $course['employee_price_label'],
+        'description' => $course['description'],
+        'parts' => $parts,
+    );
+}
+jsonResponse($summary);
 
