@@ -73,17 +73,27 @@ export default function EducationPage() {
           setCourses(merged);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
-  const handleEnrollClick = (course) => {
+  const handleUserRoleCheck = (course) => {
     if (!user) {
       message.info('Please sign in to enroll in a course.');
       navigate('/login');
       return;
     }
-    if (user.role === 'visitor') {
-      message.warning('Visitor accounts are read-only. Please contact KESCA to upgrade to a business or inspector account.');
+    if (user.role !== 'educator' && user.role !== 'admin') {
+      message.info('You cannot view this course. Please enroll first.');
+      return;
+    }
+
+    navigate(`/education/${course.id}`);
+  };
+
+  const handleEnrollClick = (course) => {
+    if (!user) {
+      message.info('Please sign in to enroll in a course.');
+      navigate('/login');
       return;
     }
     setSelectedCourse(course);
@@ -233,16 +243,15 @@ export default function EducationPage() {
                     </div>
 
                     <div style={{ marginTop: 20, paddingTop: 16, borderTop: '1px solid #eee', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                      <Link to={`/education/${course.id}`} style={{ flex: 1 }}>
-                        <Button
-                          type="primary"
-                          block
-                          style={{ background: '#1B4F72', borderColor: '#1B4F72', height: 44, fontWeight: 600 }}
-                          icon={<BookOutlined />}
-                        >
-                          View Course Details
-                        </Button>
-                      </Link>
+                      <Button
+                        type="primary"
+                        block
+                        onClick={() => handleUserRoleCheck(course)}
+                        style={{ flex: 1, background: '#1B4F72', borderColor: '#1B4F72', height: 44, fontWeight: 600 }}
+                        icon={<BookOutlined />}
+                      >
+                        View Course Details
+                      </Button>
                       <Button
                         onClick={() => handleEnrollClick(course)}
                         style={{ height: 44, borderColor: '#E67E22', color: '#E67E22', fontWeight: 600 }}
