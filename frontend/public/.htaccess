@@ -7,4 +7,6 @@
   RewriteCond %{REQUEST_URI} !^/api/
   RewriteRule . /index.html [L]
 </IfModule>
-
+<FilesMatch "^(config|db|auth)\.php$">
+  Require all denied
+</FilesMatch>
