@@ -208,8 +208,6 @@ if (isset($_GET['id']) && $_GET['id'] !== '') {
     foreach ($courses as $course) {
         if ($course['id'] === $id) {
             $user = getCurrentUser();
-            print_r($user);
-            exit;
             if ($user === null) {
                 jsonError('UNAUTHORIZED', 'Please sign in to view this course.', 401);
             }
