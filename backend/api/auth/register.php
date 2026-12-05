@@ -36,27 +36,21 @@ try {
     }
 
     $hash = password_hash($password, PASSWORD_DEFAULT);
-    $uuid = generateUuidV4();
-    $now = date('Y-m-d H:i:s');
 
-    // Support existing Sequelize char(36) users table (id, name, email, password_hash, role, createdAt, updatedAt)
     $stmt = $pdo->prepare(
-        'INSERT INTO users (id, email, password_hash, role, name, createdAt, updatedAt)
-         VALUES (:id, :email, :hash, :role, :name, :createdAt, :updatedAt)'
+        'INSERT INTO users (email, password_hash, role, name)
+        VALUES (:email, :hash, :role, :name)'
     );
     $stmt->execute(array(
-        ':id' => $uuid,
         ':email' => $email,
         ':hash' => $hash,
         ':role' => 'visitor',
         ':name' => $name,
-        ':createdAt' => $now,
-        ':updatedAt' => $now,
     ));
 
     jsonResponse(array(
         'user' => array(
-            'id' => $uuid,
+            'id' => (int) $pdo->lastInsertId(),
             'email' => $email,
             'role' => 'visitor',
             'name' => $name,

@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
   email VARCHAR(255) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
-  role ENUM('admin', 'business', 'inspector', 'visitor') NOT NULL DEFAULT 'visitor',
+  role ENUM('admin', 'business', 'inspector', 'educator', 'visitor') NOT NULL DEFAULT 'visitor',
   name VARCHAR(255) NOT NULL DEFAULT '',
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
