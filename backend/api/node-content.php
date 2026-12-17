@@ -41,14 +41,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
         if ($user['role'] !== 'admin') {
             $eStmt = $pdo->prepare(
-                'SELECT id FROM enrollments WHERE user_id = :user_id AND course_id = :course_id LIMIT 1'
+                'SELECT status FROM enrollments WHERE user_id = :user_id AND course_id = :course_id ORDER BY created_at DESC LIMIT 1'
             );
             $eStmt->execute(array(
                 ':user_id' => $user['id'],
                 ':course_id' => $node['course_id'],
             ));
-            if (!$eStmt->fetch()) {
-                jsonError('FORBIDDEN', 'Enrollment required to view this content.', 403);
+            $enrollment = $eStmt->fetch();
+
+            if ($enrollment && $enrollment['status'] === 'pending') {
+                jsonError('ENROLLMENT_PENDING', 'Your enrollment is pending admin approval.', 403);
+            }
+
+            $allowedRoles = array('educator', 'business', 'inspector');
+            if (!in_array($user['role'], $allowedRoles, true) || !$enrollment || $enrollment['status'] !== 'enrolled') {
+                jsonError('FORBIDDEN', 'Approved enrollment is required to view this content.', 403);
             }
         }
 

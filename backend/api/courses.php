@@ -214,15 +214,21 @@ if (isset($_GET['id']) && $_GET['id'] !== '') {
             if ($user['role'] !== 'admin') {
                 $pdo = getDb();
                 $stmt = $pdo->prepare(
-                    'SELECT id FROM enrollments WHERE user_id = :user_id AND course_id = :course_id AND status = :status LIMIT 1'
+                    'SELECT status FROM enrollments WHERE user_id = :user_id AND course_id = :course_id ORDER BY created_at DESC LIMIT 1'
                 );
                 $stmt->execute(array(
                     ':user_id' => $user['id'],
                     ':course_id' => $id,
-                    ':status' => 'enrolled',
                 ));
-                if ($stmt->fetch() === false) {
-                    jsonError('FORBIDDEN', 'Enrollment required to view this course.', 403);
+                $enrollment = $stmt->fetch();
+
+                if ($enrollment && $enrollment['status'] === 'pending') {
+                    jsonError('ENROLLMENT_PENDING', 'Your enrollment is pending admin approval.', 403);
+                }
+
+                $allowedRoles = array('educator', 'business', 'inspector');
+                if (!in_array($user['role'], $allowedRoles, true) || !$enrollment || $enrollment['status'] !== 'enrolled') {
+                    jsonError('FORBIDDEN', 'Approved enrollment is required to view this course.', 403);
                 }
             }
             jsonResponse($course);

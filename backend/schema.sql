@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS enrollments (
   user_id INT UNSIGNED NOT NULL,
   course_id VARCHAR(64) NOT NULL,
   applicant_type ENUM('owner', 'employee') NOT NULL DEFAULT 'owner',
-  status ENUM('enrolled', 'pending', 'completed') NOT NULL DEFAULT 'enrolled',
+  status ENUM('enrolled', 'pending', 'completed') NOT NULL DEFAULT 'pending',
   notes TEXT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS node_contents (
   KEY idx_node_contents_node (node_id, is_current, version)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+SET NAMES utf8mb4;
 -- =====================================================================
 -- Seed: Commercial Cooking Operations course structure & Part 1 A-D content
 -- =====================================================================

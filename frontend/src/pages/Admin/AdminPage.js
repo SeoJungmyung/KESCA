@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Layout, Menu, Typography, Card, Tabs, Table, Tag, Button, Space, Result } from 'antd';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Layout, Menu, Typography, Card, Tabs, Table, Tag, Button, Space, Result, message } from 'antd';
 import {
   DashboardOutlined,
   ShopOutlined,
@@ -12,10 +12,12 @@ import {
   SafetyCertificateOutlined,
   ApartmentOutlined,
   FileTextOutlined,
+  UserOutlined,
+  CheckOutlined,
 } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { getCourses } from '../../api/courses';
+import { getCourses, getAdminDashboard, approveEnrollment } from '../../api/courses';
 
 const { Header, Content, Sider } = Layout;
 const { Title, Text, Paragraph } = Typography;
@@ -28,6 +30,22 @@ export default function AdminPage() {
     { id: 'commercial-cooking-operations', title: 'Inspecting Ventilation Systems for Commercial Cooking Operations', level: 'Inspectors, Contractors & Restaurant Owners' },
     { id: 'duct-cleaning', title: 'Duct Cleaning', level: 'Technicians & Crew Supervisors' },
   ]);
+  const [enrollments, setEnrollments] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [approvingId, setApprovingId] = useState(null);
+
+  const loadDashboard = useCallback(() => {
+    getAdminDashboard()
+      .then((res) => {
+        if (res && Array.isArray(res.enrollments)) {
+          setEnrollments(res.enrollments);
+        }
+        if (res && Array.isArray(res.users)) {
+          setUsers(res.users);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     getCourses()
@@ -37,7 +55,21 @@ export default function AdminPage() {
         }
       })
       .catch(() => {});
-  }, []);
+    loadDashboard();
+  }, [loadDashboard]);
+
+  const handleApproveEnrollment = async (enrollmentId) => {
+    setApprovingId(enrollmentId);
+    try {
+      await approveEnrollment(enrollmentId);
+      message.success('Enrollment approved.');
+      loadDashboard();
+    } catch (err) {
+      message.error((err && err.message) || 'Failed to approve enrollment.');
+    } finally {
+      setApprovingId(null);
+    }
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -244,6 +276,87 @@ export default function AdminPage() {
                       ]}
                     />
                   </Card>
+                ),
+              },
+              {
+                key: 'users',
+                label: (
+                  <span>
+                    <UserOutlined /> Users &amp; Enrollments ({enrollments.filter((e) => e.status === 'pending').length} Pending)
+                  </span>
+                ),
+                children: (
+                  <Space direction="vertical" size={24} style={{ width: '100%' }}>
+                    <Card style={{ borderRadius: 8 }}>
+                      <Title level={4} style={{ marginTop: 0, color: '#1B4F72' }}>
+                        Course Enrollments
+                      </Title>
+                      <Table
+                        rowKey="id"
+                        dataSource={enrollments}
+                        pagination={{ pageSize: 10 }}
+                        columns={[
+                          { title: 'User', dataIndex: 'name', key: 'name' },
+                          { title: 'Email', dataIndex: 'email', key: 'email' },
+                          {
+                            title: 'Role',
+                            dataIndex: 'user_role',
+                            key: 'user_role',
+                            render: (r) => <Tag color="blue">{r}</Tag>,
+                          },
+                          { title: 'Course', dataIndex: 'course_id', key: 'course_id' },
+                          {
+                            title: 'Status',
+                            dataIndex: 'status',
+                            key: 'status',
+                            render: (s) => (
+                              <Tag color={s === 'enrolled' ? 'green' : s === 'pending' ? 'orange' : 'default'}>
+                                {String(s).toUpperCase()}
+                              </Tag>
+                            ),
+                          },
+                          {
+                            title: 'Action',
+                            key: 'action',
+                            render: (_, record) =>
+                              record.status === 'pending' ? (
+                                <Button
+                                  type="primary"
+                                  size="small"
+                                  icon={<CheckOutlined />}
+                                  loading={approvingId === record.id}
+                                  onClick={() => handleApproveEnrollment(record.id)}
+                                  style={{ background: '#27AE60', borderColor: '#27AE60' }}
+                                >
+                                  Approve
+                                </Button>
+                              ) : null,
+                          },
+                        ]}
+                      />
+                    </Card>
+
+                    <Card style={{ borderRadius: 8 }}>
+                      <Title level={4} style={{ marginTop: 0, color: '#1B4F72' }}>
+                        Registered Users
+                      </Title>
+                      <Table
+                        rowKey="id"
+                        dataSource={users}
+                        pagination={{ pageSize: 10 }}
+                        columns={[
+                          { title: 'Name', dataIndex: 'name', key: 'name' },
+                          { title: 'Email', dataIndex: 'email', key: 'email' },
+                          {
+                            title: 'Role',
+                            dataIndex: 'role',
+                            key: 'role',
+                            render: (r) => <Tag color={r === 'admin' ? 'red' : 'blue'}>{r}</Tag>,
+                          },
+                        ]}
+                      />
+                    </Card>
+                  </Space>
                 ),
               },
               {

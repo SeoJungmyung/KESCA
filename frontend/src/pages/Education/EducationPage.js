@@ -11,7 +11,7 @@ import {
   UsergroupAddOutlined,
 } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
-import { getCourses, enrollCourse } from '../../api/courses';
+import { getCourses, enrollCourse, getMyEnrollments } from '../../api/courses';
 import { useAuth } from '../../context/AuthContext';
 import SectionTitle from '../../components/common/SectionTitle';
 
@@ -55,12 +55,32 @@ const fallbackCourses = [
 
 export default function EducationPage() {
   const [courses, setCourses] = useState(fallbackCourses);
+  const [enrollmentsByCourse, setEnrollmentsByCourse] = useState({});
   const [selectedCourse, setSelectedCourse] = useState(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [form] = Form.useForm();
   const { user } = useAuth();
   const navigate = useNavigate();
+
+  const loadEnrollments = () => {
+    if (!user) {
+      setEnrollmentsByCourse({});
+      return;
+    }
+    getMyEnrollments()
+      .then((res) => {
+        const list = (res && Array.isArray(res.enrollments)) ? res.enrollments : [];
+        const map = {};
+        for (const item of list) {
+          if (!map[item.course_id]) {
+            map[item.course_id] = item.status;
+          }
+        }
+        setEnrollmentsByCourse(map);
+      })
+      .catch(() => {});
+  };
 
   useEffect(() => {
     getCourses()
@@ -76,17 +96,16 @@ export default function EducationPage() {
       .catch(() => { });
   }, []);
 
-  const handleUserRoleCheck = (course) => {
+  useEffect(() => {
+    loadEnrollments();
+  }, [user]);
+
+  const handleViewCourse = (course) => {
     if (!user) {
-      message.info('Please sign in to enroll in a course.');
+      message.info('Please sign in to view course details.');
       navigate('/login');
       return;
     }
-    if (user.role !== 'educator' && user.role !== 'admin') {
-      message.info('You cannot view this course. Please enroll first.');
-      return;
-    }
-
     navigate(`/education/${course.id}`);
   };
 
@@ -107,9 +126,10 @@ export default function EducationPage() {
         applicant_type: values.applicant_type,
         notes: values.notes,
       });
-      message.success('Enrollment recorded! You can view course materials anytime.');
+      message.success('Enrollment submitted! Your request is pending admin approval.');
       setModalOpen(false);
       form.resetFields();
+      loadEnrollments();
     } catch (err) {
       message.error(err.message || 'Could not complete enrollment.');
     } finally {
@@ -211,13 +231,19 @@ export default function EducationPage() {
                         <Space>
                           <Tag color="green">Owners: {course.owner_price_label || 'Free'}</Tag>
                           <Tag color="orange">Employees: {course.employee_price_label || 'Inquire'}</Tag>
+                          {enrollmentsByCourse[course.id] === 'pending' && (
+                            <Tag color="gold">Pending Approval</Tag>
+                          )}
+                          {enrollmentsByCourse[course.id] === 'enrolled' && (
+                            <Tag color="cyan">Enrolled</Tag>
+                          )}
                         </Space>
                       </div>
 
                       <Title level={3} style={{ color: '#1B4F72', marginTop: 4, marginBottom: 6 }}>
-                        <Link to={`/education/${course.id}`} style={{ color: '#1B4F72' }}>
+                        <span onClick={() => handleViewCourse(course)} style={{ color: '#1B4F72', cursor: 'pointer' }}>
                           {course.title}
-                        </Link>
+                        </span>
                       </Title>
                       {course.subtitle && (
                         <Text type="secondary" style={{ display: 'block', marginBottom: 12, fontSize: 14 }}>
@@ -246,7 +272,7 @@ export default function EducationPage() {
                       <Button
                         type="primary"
                         block
-                        onClick={() => handleUserRoleCheck(course)}
+                        onClick={() => handleViewCourse(course)}
                         style={{ flex: 1, background: '#1B4F72', borderColor: '#1B4F72', height: 44, fontWeight: 600 }}
                         icon={<BookOutlined />}
                       >
@@ -254,10 +280,15 @@ export default function EducationPage() {
                       </Button>
                       <Button
                         onClick={() => handleEnrollClick(course)}
+                        disabled={enrollmentsByCourse[course.id] === 'pending' || enrollmentsByCourse[course.id] === 'enrolled'}
                         style={{ height: 44, borderColor: '#E67E22', color: '#E67E22', fontWeight: 600 }}
                         icon={<ArrowRightOutlined />}
                       >
-                        Enroll
+                        {enrollmentsByCourse[course.id] === 'pending'
+                          ? 'Pending Approval'
+                          : enrollmentsByCourse[course.id] === 'enrolled'
+                          ? 'Enrolled'
+                          : 'Enroll'}
                       </Button>
                     </div>
                   </Card>
