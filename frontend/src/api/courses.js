@@ -8,6 +8,11 @@ export const getMyEnrollments = () => api.get('/enrollments.php');
 export const getAdminDashboard = () => api.get('/admin/dashboard.php');
 export const approveEnrollment = (enrollmentId) =>
   api.post('/admin/approve-enrollment.php', { enrollment_id: enrollmentId });
+export const getAdminUsers = () => api.get('/admin/users.php');
+export const updateAdminUser = (payload) =>
+  api.post('/admin/users.php', { action: 'update_user', ...payload });
+export const openCourseForUser = (userId, courseId) =>
+  api.post('/admin/users.php', { action: 'open_course', user_id: userId, course_id: courseId });
 export const getCourseStructure = (courseId) =>
   api.get(`/course-structure.php?course_id=${encodeURIComponent(courseId)}`);
 export const saveCourseStructure = (courseId, nodes) =>

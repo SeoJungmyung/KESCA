@@ -143,6 +143,11 @@ export default function AdminPage() {
           </Title>
         </Space>
         <Space size={16}>
+          <Link to="/admin/users">
+            <Button icon={<UserOutlined />} ghost>
+              Manage Users
+            </Button>
+          </Link>
           <Link to="/">
             <Button icon={<HomeOutlined />} ghost>
               View Public Website
