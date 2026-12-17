@@ -130,7 +130,7 @@ export default function EducationPage() {
           </Title>
           <Paragraph style={{ color: 'rgba(255,255,255,0.85)', fontSize: 18, maxWidth: 800, margin: '0 auto' }}>
             Education is our core mission. Business owners receive free access to understand the standard,
-            while employees and technicians train to become certified professionals.
+            while employees and technicians train to become licensed.
           </Paragraph>
         </div>
       </div>

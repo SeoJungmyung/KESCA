@@ -72,7 +72,7 @@ export default function AboutPage() {
                 <strong>KESCA</strong> is a volunteer-led industry association founded to raise the bar for commercial kitchen exhaust cleaning and ventilation maintenance in Canada.
               </Paragraph>
               <Paragraph style={{ fontSize: 16, lineHeight: 1.8 }}>
-                Unlike general trade associations that simply collect membership dues, KESCA <strong>enforces the preventative maintenance code</strong>. We hold contractors accountable through rigorous training, verified testing, and mandatory Before/After photo documentation of every cleaning job.
+                Unlike general trade associations that simply collect membership dues, KESCA <strong>enforces our preventative maintenance code</strong>. We hold contractors accountable through rigorous training, verified testing, and mandatory Before/After photo documentation of every cleaning job.
               </Paragraph>
               <Paragraph style={{ fontSize: 16, lineHeight: 1.8 }}>
                 Our mission is to gather industry leaders (~25 founding companies to start) to establish unified national standards. As history shows in other trades, when the industry proactively sets rigorous standards, government and municipal code enforcement follows.
@@ -95,7 +95,7 @@ export default function AboutPage() {
                   Restaurant owners, property managers, insurers, and municipal fire marshals are demanding verifiable proof of clean kitchens.
                 </Paragraph>
                 <Paragraph style={{ fontSize: 15, color: '#4A5568' }}>
-                  Uncertified restaurants and substandard cleaning contractors face escalating liabilities, catastrophic fire risks, and failed health inspections. By educating commercial operators, KESCA ensures certified companies earn the public's trust.
+                  Uncertified restaurants and substandard cleaning contractors face escalating liabilities, catastrophic fire risks, and failed health inspections. By educating commercial operators, KESCA ensures certified locations.
                 </Paragraph>
                 <div style={{ marginTop: 20 }}>
                   <Link to="/certification">

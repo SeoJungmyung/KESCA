@@ -238,7 +238,7 @@ export default function CertificationPage() {
                   Accountability Beyond Membership
                 </Title>
                 <Paragraph style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.8 }}>
-                  Unlike conventional trade associations that merely collect annual dues without guaranteeing work quality, <strong>KESCA actively enforces the preventative maintenance code</strong>.
+                  Unlike conventional trade associations that merely collect annual dues without guaranteeing work quality, <strong>KESCA actively enforces our preventative maintenance code</strong>.
                 </Paragraph>
                 <Paragraph style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.8 }}>
                   Our certification demands verifiable <strong>Before &amp; After photo evidence with GPS coordinates and timestamps</strong>. Grease cannot be faked when photos confirm bare-metal clearance.
