@@ -4,3 +4,15 @@ export const getCourses = () => api.get('/courses.php');
 export const getCourse = (id) => api.get(`/courses.php?id=${encodeURIComponent(id)}`);
 export const enrollCourse = (courseId, payload = {}) =>
   api.post('/enrollments.php', { course_id: courseId, ...payload });
+export const getCourseStructure = (courseId) =>
+  api.get(`/course-structure.php?course_id=${encodeURIComponent(courseId)}`);
+export const saveCourseStructure = (courseId, nodes) =>
+  api.post('/course-structure.php', { course_id: courseId, nodes });
+export const getNodeContent = (nodeId) =>
+  api.get(`/node-content.php?node_id=${encodeURIComponent(nodeId)}`);
+export const getNodeContentHistory = (nodeId) =>
+  api.get(`/node-content-history.php?node_id=${encodeURIComponent(nodeId)}`);
+export const saveNodeContent = (nodeId, body) =>
+  api.post('/node-content.php', { node_id: nodeId, body });
+export const restoreNodeContent = (nodeId, versionId) =>
+  api.post('/node-content-restore.php', { node_id: nodeId, version_id: versionId });

@@ -24,6 +24,8 @@ const VerifyPage = lazy(() => import('../pages/Verify/VerifyPage'));
 const LoginPage = lazy(() => import('../pages/Login/LoginPage'));
 const AdminLoginPage = lazy(() => import('../pages/Admin/AdminLoginPage'));
 const AdminPage = lazy(() => import('../pages/Admin/AdminPage'));
+const CourseStructurePage = lazy(() => import('../pages/Admin/CourseStructurePage'));
+const CourseContentPage = lazy(() => import('../pages/Admin/CourseContentPage'));
 
 function PublicLayout({ children }) {
   return (
@@ -58,6 +60,22 @@ export default function AppRoutes() {
           element={
             <RequireAdmin>
               <AdminPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/course-structure/:courseId"
+          element={
+            <RequireAdmin>
+              <CourseStructurePage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/course-content/:courseId"
+          element={
+            <RequireAdmin>
+              <CourseContentPage />
             </RequireAdmin>
           }
         />

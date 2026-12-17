@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Layout, Menu, Typography, Card, Tabs, Table, Tag, Button, Space, Result } from 'antd';
 import {
   DashboardOutlined,
@@ -10,9 +10,12 @@ import {
   LogoutOutlined,
   HomeOutlined,
   SafetyCertificateOutlined,
+  ApartmentOutlined,
+  FileTextOutlined,
 } from '@ant-design/icons';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { getCourses } from '../../api/courses';
 
 const { Header, Content, Sider } = Layout;
 const { Title, Text, Paragraph } = Typography;
@@ -21,6 +24,20 @@ export default function AdminPage() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('inquiries');
+  const [courses, setCourses] = useState([
+    { id: 'commercial-cooking-operations', title: 'Inspecting Ventilation Systems for Commercial Cooking Operations', level: 'Inspectors, Contractors & Restaurant Owners' },
+    { id: 'duct-cleaning', title: 'Duct Cleaning', level: 'Technicians & Crew Supervisors' },
+  ]);
+
+  useEffect(() => {
+    getCourses()
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setCourses(data);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleLogout = async () => {
     await logout();
@@ -183,16 +200,47 @@ export default function AdminPage() {
                 ),
                 children: (
                   <Card style={{ borderRadius: 8 }}>
-                    <Result
-                      status="info"
-                      title="Course Administration (Phase 5)"
-                      subTitle="Course curriculum management, enrollment auditing, and free owner course registrations are scheduled for Phase 5."
-                      extra={[
-                        <Link to="/education" key="edu">
-                          <Button type="primary" style={{ background: '#1B4F72' }}>
-                            View Course Offerings
-                          </Button>
-                        </Link>,
+                    <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <Title level={4} style={{ margin: 0, color: '#1B4F72' }}>
+                        Courses &amp; Structure
+                      </Title>
+                      <Link to="/education">
+                        <Button type="link">View Public Education Page</Button>
+                      </Link>
+                    </div>
+                    <Table
+                      rowKey="id"
+                      dataSource={courses}
+                      pagination={false}
+                      columns={[
+                        { title: 'Course Title', dataIndex: 'title', key: 'title' },
+                        { title: 'Audience / Level', dataIndex: 'level', key: 'level' },
+                        {
+                          title: 'Manage',
+                          key: 'actions',
+                          width: 340,
+                          render: (_, record) => (
+                            <Space>
+                              <Link to={`/admin/course-structure/${record.id}`}>
+                                <Button
+                                  type="primary"
+                                  icon={<ApartmentOutlined />}
+                                  style={{ background: '#1B4F72', borderColor: '#1B4F72' }}
+                                >
+                                  Manage Structure
+                                </Button>
+                              </Link>
+                              <Link to={`/admin/course-content/${record.id}`}>
+                                <Button
+                                  icon={<FileTextOutlined />}
+                                  style={{ borderColor: '#E67E22', color: '#E67E22' }}
+                                >
+                                  Manage Content
+                                </Button>
+                              </Link>
+                            </Space>
+                          ),
+                        },
                       ]}
                     />
                   </Card>
