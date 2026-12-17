@@ -27,7 +27,7 @@ export default function TopBar() {
               size="small"
               style={{ marginRight: 8, background: 'transparent', borderColor: '#fff', color: '#fff' }}
             >
-              Find certified companies
+              Certified locations
             </Button>
           </Link>
           <Link to="/certification">

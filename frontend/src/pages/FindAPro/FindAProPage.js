@@ -180,7 +180,7 @@ export default function FindAProPage() {
             Accredited Directory
           </Tag>
           <Title level={1} style={{ color: '#fff', marginBottom: 16 }}>
-            Find Certified Kitchen Exhaust Cleaners
+            Find Licensed Kitchen Exhaust Cleaners
           </Title>
           <Paragraph style={{ color: 'rgba(255,255,255,0.85)', fontSize: 18, maxWidth: 800, margin: '0 auto' }}>
             Connect with KESCA verified contractors who adhere to the preventative maintenance code

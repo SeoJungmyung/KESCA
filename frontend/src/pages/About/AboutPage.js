@@ -160,10 +160,16 @@ export default function AboutPage() {
                   KESCA is spearheaded by <strong>Rob Sweet</strong>, founder of <strong>Air Advocates</strong>.
                   We welcome industry veterans, ventilation technicians, and commercial food service operators to contribute to shaping the standards.
                 </Paragraph>
-                <Text style={{ color: '#E67E22', fontSize: 15 }}>
-                  <MailOutlined style={{ marginRight: 8 }} />
-                  info@airadvocates.net
-                </Text>
+                <Space direction="vertical" size={4}>
+                  <Text style={{ color: '#E67E22', fontSize: 15 }}>
+                    <MailOutlined style={{ marginRight: 8 }} />
+                    KESCA: info@kesca.net · 613-800-1851
+                  </Text>
+                  <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14 }}>
+                    <MailOutlined style={{ marginRight: 8 }} />
+                    Air Advocates: info@airadvocates.net · 613-800-1818
+                  </Text>
+                </Space>
               </Col>
               <Col xs={24} md={8} style={{ textAlign: 'right' }}>
                 <Link to="/contact">

@@ -40,13 +40,13 @@ const whyKescaFeatures = [
     icon: <FireOutlined style={{ fontSize: 40, color: '#E67E22' }} />,
     title: 'Fire Prevention',
     description:
-      'Grease buildup in kitchen exhaust ducts is a leading cause of commercial kitchen fires. KESCA enforces the preventative maintenance code to eliminate this risk before it becomes a catastrophe.',
+      'Grease buildup in kitchen exhaust ducts is a leading cause of commercial kitchen fires. KESCA enforces our preventative maintenance code to eliminate this risk before it becomes a catastrophe.',
   },
   {
     icon: <SafetyCertificateOutlined style={{ fontSize: 40, color: '#1B4F72' }} />,
     title: 'Food Safety',
     description:
-      'Clean exhaust and ventilation systems prevent cross-contamination, control odours, and ensure your kitchen meets health inspection standards. KESCA certified = inspector ready.',
+      'Certification covers: built to code (including hinge assembly and access doors); cleaning of entire system (filters, hood, riser, horizontal duct, exhaust fans); behind/under equipment (rodents, insects, contamination); refrigeration and freezers; make-up air systems; HVAC and return air plenums; dishwasher, dryer, and bathroom exhaust; carpet and upholstery.',
   },
   {
     icon: <DollarCircleOutlined style={{ fontSize: 40, color: '#27AE60' }} />,
@@ -57,14 +57,17 @@ const whyKescaFeatures = [
 ];
 
 const differentiators = [
-  'Enforces the preventative maintenance code — not just membership',
+  'KESCA created its own preventative maintenance code — not just membership',
   'Before/After photo documentation proving work was completed',
   'Licensed technicians, supervisors, and inspectors at three levels',
   'Covers kitchen exhaust, refrigeration, grease traps, dryer & bathroom exhaust, and supply air systems',
   'Consumer demand: uncertified restaurants get left behind',
   'Government recognition follows industry-led standards',
+  'Free online promotion on the official website and eventually social networks',
+  'Socially responsible response run by the people, managed by the people',
+  'Ongoing outreach to fire, health and building inspectors to add relevant questions',
   'Whole-facility hygiene and safety certification — duct deep cleaning, walk-in cooler mould removal, ceiling, wall, carpet and furniture cleaning, make-up air and HVAC management, and NFPA 96 compliance checks.',
-  'For restaurants, hotels, universities, hospitals, nursing homes, prisons, food processing plants, and First Nations reserves.',
+  'For restaurants, hotels, universities, hospitals, nursing homes, prisons, food processing plants, farms, and First Nations reserves.',
 ];
 
 export default function HomePage() {
@@ -91,7 +94,7 @@ export default function HomePage() {
       contactForm.resetFields();
       message.success('Message sent! We will get back to you shortly.');
     } catch {
-      message.error('Could not send message. Please email info@airadvocates.net directly.');
+      message.error('Could not send message. Please email info@kesca.net directly.');
     } finally {
       setSubmitting(false);
     }
@@ -132,7 +135,7 @@ export default function HomePage() {
                   size="large"
                   style={{ background: 'transparent', borderColor: '#fff', color: '#fff', fontSize: 16, padding: '0 32px', height: 48 }}
                 >
-                  Find Certified Companies
+                  Certified Locations
                 </Button>
               </Link>
             </Space>
@@ -178,8 +181,8 @@ export default function HomePage() {
             title="Education &amp; Certification"
             subtitle="From free owner orientation to full inspector certification — KESCA has a path for everyone."
           />
-          <Row gutter={[32, 32]} justify="center">
-            <Col xs={24} sm={12} md={10}>
+          <Row gutter={[24, 24]} justify="center">
+            <Col xs={24} md={8}>
               <Card
                 hoverable
                 style={{ borderRadius: 10, borderTop: '4px solid #E67E22', height: '100%' }}
@@ -187,22 +190,44 @@ export default function HomePage() {
                 <Space direction="vertical" size={12}>
                   <BookOutlined style={{ fontSize: 36, color: '#E67E22' }} />
                   <Title level={4} style={{ margin: 0, color: '#1B4F72' }}>
-                    Free Owner Orientation
+                    Free Restaurant Owner Orientation Program
                   </Title>
                   <Paragraph style={{ color: '#555', fontSize: 15 }}>
-                    Restaurant and commercial kitchen owners get a free course explaining what the
+                    Restaurant and commercial kitchen owners get a free course explaining what our
                     preventative maintenance code requires, what certified cleaning looks like, and
                     how to verify your contractor's credentials.
                   </Paragraph>
                   <Link to="/education">
                     <Button type="primary" icon={<ArrowRightOutlined />}>
-                      Start Free Course
+                      Start Free Program
                     </Button>
                   </Link>
                 </Space>
               </Card>
             </Col>
-            <Col xs={24} sm={12} md={10}>
+            <Col xs={24} md={8}>
+              <Card
+                hoverable
+                style={{ borderRadius: 10, borderTop: '4px solid #27AE60', height: '100%' }}
+              >
+                <Space direction="vertical" size={12}>
+                  <BookOutlined style={{ fontSize: 36, color: '#27AE60' }} />
+                  <Title level={4} style={{ margin: 0, color: '#1B4F72' }}>
+                    Course for Health, Fire and Building Inspectors and Property Managers
+                  </Title>
+                  <Paragraph style={{ color: '#555', fontSize: 15 }}>
+                    Specialized inspection training covering NFPA 96 guidelines, supplemental fire
+                    and environmental health checks, and code compliance verification.
+                  </Paragraph>
+                  <Link to="/education">
+                    <Button type="primary" style={{ background: '#27AE60', borderColor: '#27AE60' }} icon={<ArrowRightOutlined />}>
+                      View Inspector Course
+                    </Button>
+                  </Link>
+                </Space>
+              </Card>
+            </Col>
+            <Col xs={24} md={8}>
               <Card
                 hoverable
                 style={{ borderRadius: 10, borderTop: '4px solid #1B4F72', height: '100%' }}
@@ -210,11 +235,12 @@ export default function HomePage() {
                 <Space direction="vertical" size={12}>
                   <SafetyCertificateOutlined style={{ fontSize: 36, color: '#1B4F72' }} />
                   <Title level={4} style={{ margin: 0, color: '#1B4F72' }}>
-                    Get KESCA Certified
+                    Skilled Trades Licences (Get KESCA Certified)
                   </Title>
                   <Paragraph style={{ color: '#555', fontSize: 15 }}>
-                    Technician, Supervisor, and Inspector levels. Take the course, pass the exam,
-                    submit Before/After photo documentation, and receive your official KESCA certificate.
+                    Technician, Supervisor, and Inspector levels. Benefits include free advertising
+                    for each accredited location, potential payback through energy and repair savings,
+                    and official KESCA certification.
                   </Paragraph>
                   <Link to="/certification">
                     <Button style={{ background: '#1B4F72', borderColor: '#1B4F72', color: '#fff' }} icon={<ArrowRightOutlined />}>
@@ -234,13 +260,13 @@ export default function HomePage() {
           <Row gutter={[48, 32]} align="middle">
             <Col xs={24} md={10}>
               <SectionTitle
-                title="Find Certified Companies"
-                subtitle="Search Canada's directory of KESCA certified kitchen exhaust cleaning professionals."
+                title="Certified Locations"
+                subtitle="Search Canada's directory of KESCA licensed kitchen exhaust cleaning professionals."
                 align="left"
                 style={{ marginBottom: 24 }}
               />
               <Paragraph style={{ fontSize: 16, color: '#555', marginBottom: 24 }}>
-                Only hire contractors who meet the standard. KESCA certified companies submit
+                Only hire contractors who meet the standard. KESCA licensed companies submit
                 Before/After photos proving their work — not just a membership card.
               </Paragraph>
               <Link to="/find-a-pro">
@@ -257,7 +283,7 @@ export default function HomePage() {
                   }}
                   icon={<ArrowRightOutlined />}
                 >
-                  Find a Certified Pro Near You
+                  Find a Licensed Pro Near You
                 </Button>
               </Link>
             </Col>
@@ -282,7 +308,7 @@ export default function HomePage() {
         <div className="container">
           <SectionTitle
             title="Upcoming Events"
-            subtitle="Training sessions, industry meetings, and certification workshops."
+            subtitle="Workshops for health, fire and building inspectors, plus public awareness events online and locally."
           />
           {events.length > 0 ? (
             <List
@@ -389,11 +415,18 @@ export default function HomePage() {
                   "We are gathering the industry, setting the standards, and the government will follow.
                   Consumer demand drives certification — uncertified restaurants get left behind."
                 </Paragraph>
-                <a href="mailto:info@airadvocates.net">
-                  <Button style={{ background: '#E67E22', borderColor: '#E67E22', color: '#fff' }}>
-                    info@airadvocates.net
-                  </Button>
-                </a>
+                <Space size={12} wrap style={{ justifyContent: 'center' }}>
+                  <a href="mailto:info@kesca.net">
+                    <Button style={{ background: '#E67E22', borderColor: '#E67E22', color: '#fff' }}>
+                      info@kesca.net · 613-800-1851
+                    </Button>
+                  </a>
+                  <a href="mailto:info@airadvocates.net">
+                    <Button ghost style={{ borderColor: '#fff', color: '#fff' }}>
+                      info@airadvocates.net · 613-800-1818
+                    </Button>
+                  </a>
+                </Space>
               </Card>
             </Col>
           </Row>

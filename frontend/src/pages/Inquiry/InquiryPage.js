@@ -106,7 +106,7 @@ export default function InquiryPage() {
                       </Button>,
                       <Link to="/find-a-pro" key="find">
                         <Button style={{ borderColor: '#E67E22', color: '#E67E22' }}>
-                          Find Certified Companies Now
+                          Certified Locations
                         </Button>
                       </Link>,
                     ]}
@@ -219,7 +219,7 @@ export default function InquiryPage() {
                 </Paragraph>
                 <Link to="/find-a-pro">
                   <Button type="primary" style={{ background: '#1B4F72', borderColor: '#1B4F72' }} icon={<ArrowRightOutlined />}>
-                    Search Certified Companies
+                    Search Certified Locations
                   </Button>
                 </Link>
               </Card>

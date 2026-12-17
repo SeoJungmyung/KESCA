@@ -49,6 +49,12 @@ const officialLinks = [
     url: 'https://air-medics.ca',
     iconColor: '#8E44AD',
   },
+  {
+    name: 'AirMedicsRangers.com',
+    role: 'Air Quality & Ventilation Inspection Network',
+    url: 'https://www.airmedicsrangers.com',
+    iconColor: '#16A085',
+  },
 ];
 
 export default function ContactPage() {
@@ -215,12 +221,29 @@ export default function ContactPage() {
                   </div>
                   <div>
                     <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, display: 'block' }}>
-                      Official Email
+                      KESCA Contact
                     </Text>
-                    <a href="mailto:info@airadvocates.net" style={{ color: '#E67E22', fontSize: 16 }}>
+                    <a href="mailto:info@kesca.net" style={{ color: '#E67E22', fontSize: 16, display: 'block' }}>
+                      <MailOutlined style={{ marginRight: 8 }} />
+                      info@kesca.net
+                    </a>
+                    <Text style={{ color: '#fff', fontSize: 15, display: 'block', marginTop: 4 }}>
+                      <PhoneOutlined style={{ marginRight: 8 }} />
+                      613-800-1851
+                    </Text>
+                  </div>
+                  <div>
+                    <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, display: 'block' }}>
+                      Air Advocates
+                    </Text>
+                    <a href="mailto:info@airadvocates.net" style={{ color: '#E67E22', fontSize: 16, display: 'block' }}>
                       <MailOutlined style={{ marginRight: 8 }} />
                       info@airadvocates.net
                     </a>
+                    <Text style={{ color: '#fff', fontSize: 15, display: 'block', marginTop: 4 }}>
+                      <PhoneOutlined style={{ marginRight: 8 }} />
+                      613-800-1818
+                    </Text>
                   </div>
                   <div>
                     <Text style={{ color: 'rgba(255,255,255,0.7)', fontSize: 13, display: 'block' }}>

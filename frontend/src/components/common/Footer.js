@@ -41,6 +41,11 @@ const partnerLinks = [
     href: 'https://air-medics.ca',
     icon: <GlobalOutlined />,
   },
+  {
+    label: 'AirMedicsRangers.com',
+    href: 'https://www.airmedicsrangers.com',
+    icon: <GlobalOutlined />,
+  },
 ];
 
 const footerStyle = {
@@ -92,6 +97,12 @@ export default function Footer() {
               Setting the standard for kitchen exhaust cleaning, preventative maintenance codes, and fire safety in Canada.
             </Paragraph>
             <Paragraph style={{ color: '#aab8c2', fontSize: 14 }}>
+              KESCA:{' '}
+              <a href="mailto:info@kesca.net" style={{ color: '#E67E22' }}>
+                info@kesca.net
+              </a>{' '}
+              · 613-800-1851
+              <br />
               A volunteer initiative by{' '}
               <a
                 href="https://www.airadvocates.net"
@@ -101,10 +112,11 @@ export default function Footer() {
               >
                 Air Advocates
               </a>
-              . Contact:{' '}
+              :{' '}
               <a href="mailto:info@airadvocates.net" style={{ color: '#E67E22' }}>
                 info@airadvocates.net
-              </a>
+              </a>{' '}
+              · 613-800-1818
             </Paragraph>
           </Col>
 
