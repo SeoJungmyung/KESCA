@@ -72,8 +72,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Infer action if not explicitly passed
     if ($action === '') {
-        if (isset($body['course_id'])) {
-            $action = 'open_course';
+        if (isset($body['course_ids'])) {
+            $action = 'sync_enrollments';
         } else {
             $action = 'update_user';
         }
@@ -82,11 +82,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         $pdo = getDb();
 
-        if ($action === 'open_course') {
+        if ($action === 'sync_enrollments') {
             $userId = isset($body['user_id']) ? trim((string) $body['user_id']) : '';
-            $courseId = isset($body['course_id']) ? trim((string) $body['course_id']) : '';
-            if ($userId === '' || $courseId === '') {
-                jsonError('VALIDATION_ERROR', 'user_id and course_id are required.', 400);
+            $rawCourseIds = isset($body['course_ids']) && is_array($body['course_ids']) ? $body['course_ids'] : null;
+            if ($userId === '' || $rawCourseIds === null) {
+                jsonError('VALIDATION_ERROR', 'user_id and course_ids array are required.', 400);
+            }
+
+            $courseIds = array();
+            foreach ($rawCourseIds as $cid) {
+                $trimmed = trim((string) $cid);
+                if ($trimmed !== '' && !in_array($trimmed, $courseIds, true)) {
+                    $courseIds[] = $trimmed;
+                }
             }
 
             $uStmt = $pdo->prepare('SELECT id FROM users WHERE id = :id LIMIT 1');
@@ -95,42 +103,67 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 jsonError('NOT_FOUND', 'User not found.', 404);
             }
 
+            $pdo->beginTransaction();
+
             $checkStmt = $pdo->prepare(
                 'SELECT id FROM enrollments WHERE user_id = :user_id AND course_id = :course_id LIMIT 1'
             );
-            $checkStmt->execute(array(
-                ':user_id' => $userId,
-                ':course_id' => $courseId,
-            ));
-            $existing = $checkStmt->fetch();
+            $updStmt = $pdo->prepare('UPDATE enrollments SET status = :status WHERE id = :id');
+            $insStmt = $pdo->prepare(
+                'INSERT INTO enrollments (user_id, course_id, applicant_type, status)
+                 VALUES (:user_id, :course_id, :applicant_type, :status)'
+            );
 
-            if ($existing) {
-                $updStmt = $pdo->prepare('UPDATE enrollments SET status = :status WHERE id = :id');
-                $updStmt->execute(array(
-                    ':status' => 'enrolled',
-                    ':id' => $existing['id'],
-                ));
-                $enrollmentId = $existing['id'];
-            } else {
-                $insStmt = $pdo->prepare(
-                    'INSERT INTO enrollments (user_id, course_id, applicant_type, status)
-                     VALUES (:user_id, :course_id, :applicant_type, :status)'
-                );
-                $insStmt->execute(array(
+            foreach ($courseIds as $courseId) {
+                $checkStmt->execute(array(
                     ':user_id' => $userId,
                     ':course_id' => $courseId,
-                    ':applicant_type' => 'owner',
+                ));
+                $existing = $checkStmt->fetch();
+
+                if ($existing) {
+                    $updStmt->execute(array(
+                        ':status' => 'enrolled',
+                        ':id' => $existing['id'],
+                    ));
+                } else {
+                    $insStmt->execute(array(
+                        ':user_id' => $userId,
+                        ':course_id' => $courseId,
+                        ':applicant_type' => 'owner',
+                        ':status' => 'enrolled',
+                    ));
+                }
+            }
+
+            if (empty($courseIds)) {
+                $delStmt = $pdo->prepare(
+                    'DELETE FROM enrollments WHERE user_id = :user_id AND status = :status'
+                );
+                $delStmt->execute(array(
+                    ':user_id' => $userId,
                     ':status' => 'enrolled',
                 ));
-                $enrollmentId = $pdo->lastInsertId();
+            } else {
+                $placeholders = implode(',', array_fill(0, count($courseIds), '?'));
+                $delSql = "DELETE FROM enrollments WHERE user_id = ? AND status = 'enrolled' AND course_id NOT IN ($placeholders)";
+                $delStmt = $pdo->prepare($delSql);
+                $delStmt->execute(array_merge(array($userId), $courseIds));
             }
+
+            $pdo->commit();
+
+            $enrollCreatedCol = getEnrollmentsCreatedColumn($pdo);
+            $reloadSql = $enrollCreatedCol
+                ? "SELECT id, user_id, course_id, status, `$enrollCreatedCol` AS created_at FROM enrollments WHERE user_id = :user_id ORDER BY `$enrollCreatedCol` DESC"
+                : 'SELECT id, user_id, course_id, status, NULL AS created_at FROM enrollments WHERE user_id = :user_id';
+            $reloadStmt = $pdo->prepare($reloadSql);
+            $reloadStmt->execute(array(':user_id' => $userId));
 
             jsonResponse(array(
                 'ok' => true,
-                'enrollment_id' => $enrollmentId,
                 'user_id' => $userId,
-                'course_id' => $courseId,
-                'status' => 'enrolled',
+                'enrollments' => $reloadStmt->fetchAll(),
             ));
         }
 

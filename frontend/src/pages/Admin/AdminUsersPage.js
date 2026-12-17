@@ -11,6 +11,7 @@ import {
   Modal,
   Form,
   Input,
+  Checkbox,
   message,
 } from 'antd';
 import {
@@ -23,7 +24,7 @@ import { Link } from 'react-router-dom';
 import {
   getAdminUsers,
   updateAdminUser,
-  openCourseForUser,
+  syncUserEnrollments,
   getCourses,
 } from '../../api/courses';
 
@@ -46,7 +47,7 @@ export default function AdminUsersPage() {
   const [editForm] = Form.useForm();
 
   const [openCourseUser, setOpenCourseUser] = useState(null);
-  const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [selectedCourseIds, setSelectedCourseIds] = useState([]);
 
   const loadData = useCallback(() => {
     setLoading(true);
@@ -119,19 +120,22 @@ export default function AdminUsersPage() {
 
   const openCourseModal = (user) => {
     setOpenCourseUser(user);
-    setSelectedCourseId(courses[0] ? courses[0].id : '');
+    const enrolledIds = (user.enrollments || [])
+      .filter((e) => e.status === 'enrolled')
+      .map((e) => e.course_id);
+    setSelectedCourseIds(enrolledIds);
   };
 
   const handleOpenCourseSubmit = async () => {
-    if (!openCourseUser || !selectedCourseId) return;
+    if (!openCourseUser) return;
     setSaving(true);
     try {
-      await openCourseForUser(openCourseUser.id, selectedCourseId);
-      message.success(`Course opened for ${openCourseUser.email}.`);
+      await syncUserEnrollments(openCourseUser.id, selectedCourseIds);
+      message.success(`Enrollments updated for ${openCourseUser.email}.`);
       setOpenCourseUser(null);
       loadData();
     } catch (err) {
-      message.error((err && err.message) || 'Failed to open course.');
+      message.error((err && err.message) || 'Failed to sync enrollments.');
     } finally {
       setSaving(false);
     }
@@ -307,27 +311,35 @@ export default function AdminUsersPage() {
 
       {/* Open Course Modal */}
       <Modal
-        title={openCourseUser ? `Open Course for ${openCourseUser.email}` : 'Open Course'}
+        title={openCourseUser ? `Open Courses for ${openCourseUser.email}` : 'Open Courses'}
         open={Boolean(openCourseUser)}
         onCancel={() => setOpenCourseUser(null)}
         onOk={handleOpenCourseSubmit}
         confirmLoading={saving}
-        okText="Open Course (Enrolled)"
+        okText="Save"
       >
-        <Text style={{ display: 'block', marginBottom: 8 }}>
-          Select a course to set enrollment status to <strong>enrolled</strong>:
+        <Text style={{ display: 'block', marginBottom: 12 }}>
+          Check courses to grant <strong>enrolled</strong> access. Unchecking removes enrolled access.
         </Text>
-        <Select
-          value={selectedCourseId}
-          onChange={setSelectedCourseId}
+        <Checkbox.Group
+          value={selectedCourseIds}
+          onChange={setSelectedCourseIds}
           style={{ width: '100%' }}
         >
-          {courses.map((c) => (
-            <Option key={c.id} value={c.id}>
-              {c.title}
-            </Option>
-          ))}
-        </Select>
+          <Space direction="vertical" style={{ width: '100%' }}>
+            {courses.map((c) => {
+              const isPending = (openCourseUser?.enrollments || []).some(
+                (e) => e.course_id === c.id && e.status === 'pending'
+              );
+              return (
+                <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Checkbox value={c.id}>{c.title}</Checkbox>
+                  {isPending && <Tag color="orange">Pending</Tag>}
+                </div>
+              );
+            })}
+          </Space>
+        </Checkbox.Group>
       </Modal>
     </Layout>
   );

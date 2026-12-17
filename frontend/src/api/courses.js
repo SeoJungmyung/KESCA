@@ -11,8 +11,8 @@ export const approveEnrollment = (enrollmentId) =>
 export const getAdminUsers = () => api.get('/admin/users.php');
 export const updateAdminUser = (payload) =>
   api.post('/admin/users.php', { action: 'update_user', ...payload });
-export const openCourseForUser = (userId, courseId) =>
-  api.post('/admin/users.php', { action: 'open_course', user_id: userId, course_id: courseId });
+export const syncUserEnrollments = (userId, courseIds) =>
+  api.post('/admin/users.php', { action: 'sync_enrollments', user_id: userId, course_ids: courseIds });
 export const getCourseStructure = (courseId) =>
   api.get(`/course-structure.php?course_id=${encodeURIComponent(courseId)}`);
 export const saveCourseStructure = (courseId, nodes) =>
