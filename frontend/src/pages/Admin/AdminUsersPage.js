@@ -286,7 +286,8 @@ export default function AdminUsersPage() {
           >
             <Input placeholder="user@example.com" />
           </Form.Item>
-          <Form.Item name="role" label="Role" rules={[{ required: true }]}>
+          {/* HIDE ROLE FORM ITEM IN ADMIN USERS PAGE */}
+          <Form.Item name="role" label="Role" rules={[{ required: true }]} style={{ display: 'none' }}>
             <Select>
               {ROLES.map((r) => (
                 <Option key={r} value={r}>

@@ -44,7 +44,7 @@ export default function AdminPage() {
           setUsers(res.users);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -54,7 +54,7 @@ export default function AdminPage() {
           setCourses(data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     loadDashboard();
   }, [loadDashboard]);
 
@@ -143,11 +143,6 @@ export default function AdminPage() {
           </Title>
         </Space>
         <Space size={16}>
-          <Link to="/admin/users">
-            <Button icon={<UserOutlined />} ghost>
-              Manage Users
-            </Button>
-          </Link>
           <Link to="/">
             <Button icon={<HomeOutlined />} ghost>
               View Public Website
@@ -342,9 +337,16 @@ export default function AdminPage() {
                     </Card>
 
                     <Card style={{ borderRadius: 8 }}>
-                      <Title level={4} style={{ marginTop: 0, color: '#1B4F72' }}>
-                        Registered Users
-                      </Title>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <Title level={4} style={{ marginTop: 0, color: '#1B4F72' }}>
+                          Registered Users
+                        </Title>
+                        <Link to="/admin/users">
+                          <Button icon={<UserOutlined />} style={{ background: '#1B4F72' }} ghost>
+                            Manage Users
+                          </Button>
+                        </Link>
+                      </div>
                       <Table
                         rowKey="id"
                         dataSource={users}
