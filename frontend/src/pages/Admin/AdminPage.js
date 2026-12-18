@@ -179,7 +179,7 @@ export default function AdminPage() {
               {
                 key: 'inquiries',
                 label: (
-                  <span>
+                  <span style={{ fontSize: '15px' }}>
                     <MailOutlined /> Customer Inquiries ({sampleInquiries.filter((i) => i.status === 'new').length} New)
                   </span>
                 ),
@@ -202,7 +202,7 @@ export default function AdminPage() {
               {
                 key: 'directory',
                 label: (
-                  <span>
+                  <span style={{ fontSize: '15px' }}>
                     <ShopOutlined /> Certified Directory
                   </span>
                 ),
@@ -226,7 +226,7 @@ export default function AdminPage() {
               {
                 key: 'courses',
                 label: (
-                  <span>
+                  <span style={{ fontSize: '15px' }}>
                     <BookOutlined /> Courses &amp; Education
                   </span>
                 ),
@@ -281,7 +281,7 @@ export default function AdminPage() {
               {
                 key: 'users',
                 label: (
-                  <span>
+                  <span style={{ fontSize: '15px' }}>
                     <UserOutlined /> Users &amp; Enrollments ({enrollments.filter((e) => e.status === 'pending').length} Pending)
                   </span>
                 ),
@@ -369,7 +369,7 @@ export default function AdminPage() {
               {
                 key: 'gallery',
                 label: (
-                  <span>
+                  <span style={{ fontSize: '15px' }}>
                     <CameraOutlined /> Photo Audits &amp; Gallery
                   </span>
                 ),
