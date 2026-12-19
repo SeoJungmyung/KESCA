@@ -120,7 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
     try {
         $pdo = getDb();
-        ensureCourseTables($pdo);
+        // ensureCourseTables($pdo);
         jsonResponse(array(
             'course_id' => $courseId,
             'nodes' => loadCourseTree($pdo, $courseId),
@@ -143,7 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         $pdo = getDb();
-        ensureCourseTables($pdo);
+        // ensureCourseTables($pdo);
         $pdo->beginTransaction();
 
         $flat = flattenTree($nodes, $courseId);

@@ -3,7 +3,7 @@
  * Session authentication & role-based authorization helpers (PHP 7.4+ compatible).
  */
 
-function startSession()
+function startSession($readOnly = false)
 {
     if (session_status() === PHP_SESSION_NONE) {
         $isSecure = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
@@ -14,7 +14,12 @@ function startSession()
             'secure' => $isSecure,
             'samesite' => 'Lax',
         ));
-        session_start();
+        if ($readOnly) {
+            ini_set('session.gc_probability', '0');
+            session_start(array('read_and_close' => true));
+        } else {
+            session_start();
+        }
     }
 }
 
@@ -48,7 +53,7 @@ function getJsonBody()
 
 function getCurrentUser()
 {
-    startSession();
+    startSession(true);
     if (empty($_SESSION['user_id'])) {
         return null;
     }

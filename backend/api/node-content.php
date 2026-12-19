@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
     try {
         $pdo = getDb();
-        ensureNodeContentsTable($pdo);
+        // ensureNodeContentsTable($pdo);
 
         $nStmt = $pdo->prepare('SELECT id, course_id, title FROM course_nodes WHERE id = :id LIMIT 1');
         $nStmt->execute(array(':id' => $nodeId));
@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         $pdo = getDb();
-        ensureNodeContentsTable($pdo);
+        // ensureNodeContentsTable($pdo);
         $pdo->beginTransaction();
 
         $maxStmt = $pdo->prepare('SELECT COALESCE(MAX(version), 0) FROM node_contents WHERE node_id = :node_id');
