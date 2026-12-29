@@ -19,6 +19,11 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      '/api/uploads': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/uploads/, '/uploads'),
+      },
       '/api': {
         target: 'http://localhost:8000',
         changeOrigin: true,

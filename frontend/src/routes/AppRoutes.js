@@ -17,7 +17,7 @@ const CertificationPage = lazy(() => import('../pages/Certification/Certificatio
 const EducationPage = lazy(() => import('../pages/Education/EducationPage'));
 const CourseDetailPage = lazy(() => import('../pages/Education/CourseDetailPage'));
 const EventsPage = lazy(() => import('../pages/Events/EventsPage'));
-const GalleryPage = lazy(() => import('../pages/Gallery/GalleryPage'));
+const GalleryPage = lazy(() => import('../pages/GalleryPage'));
 const InquiryPage = lazy(() => import('../pages/Inquiry/InquiryPage'));
 const ContactPage = lazy(() => import('../pages/Contact/ContactPage'));
 const VerifyPage = lazy(() => import('../pages/Verify/VerifyPage'));
@@ -27,6 +27,7 @@ const AdminPage = lazy(() => import('../pages/Admin/AdminPage'));
 const CourseStructurePage = lazy(() => import('../pages/Admin/CourseStructurePage'));
 const CourseContentPage = lazy(() => import('../pages/Admin/CourseContentPage'));
 const AdminUsersPage = lazy(() => import('../pages/Admin/AdminUsersPage'));
+const AdminGalleryPage = lazy(() => import('../pages/Admin/AdminGalleryPage'));
 
 function PublicLayout({ children }) {
   return (
@@ -85,6 +86,14 @@ export default function AppRoutes() {
           element={
             <RequireAdmin>
               <AdminUsersPage />
+            </RequireAdmin>
+          }
+        />
+        <Route
+          path="/admin/gallery"
+          element={
+            <RequireAdmin>
+              <AdminGalleryPage />
             </RequireAdmin>
           }
         />

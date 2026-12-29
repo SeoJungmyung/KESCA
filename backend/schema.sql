@@ -67,6 +67,26 @@ CREATE TABLE IF NOT EXISTS node_contents (
   KEY idx_node_contents_node (node_id, is_current, version)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS gallery_images (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id INT UNSIGNED NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  description TEXT NULL,
+  image_path VARCHAR(500) NOT NULL,
+  image_type ENUM('general', 'before', 'after') NOT NULL DEFAULT 'general',
+  pair_id VARCHAR(64) NULL,
+  status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending',
+  is_visible TINYINT(1) NOT NULL DEFAULT 1,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_gallery_status_visible (status, is_visible, sort_order, id),
+  KEY idx_gallery_user (user_id),
+  KEY idx_gallery_pair (pair_id),
+  CONSTRAINT fk_gallery_images_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET NAMES utf8mb4;
 -- =====================================================================
 -- Seed: Commercial Cooking Operations course structure & Part 1 A-D content

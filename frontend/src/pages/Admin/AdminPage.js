@@ -377,9 +377,14 @@ export default function AdminPage() {
                   <Card style={{ borderRadius: 8 }}>
                     <Result
                       status="info"
-                      title="Before/After Photo Uploads (Phase 4 &amp; 5)"
-                      subTitle="Admin photo uploads with GPS extraction and KML layer compilation will be wired in Phase 4."
+                      title="Gallery Management"
+                      subTitle="Approve or reject user submissions, upload photos directly, manage visibility, sort order, and Before/After pairs."
                       extra={[
+                        <Link to="/admin/gallery" key="manage-gal">
+                          <Button type="primary" style={{ background: '#E67E22', borderColor: '#E67E22' }}>
+                            Manage Gallery
+                          </Button>
+                        </Link>,
                         <Link to="/gallery" key="gal">
                           <Button type="primary" style={{ background: '#1B4F72' }}>
                             View Public Photo Gallery
