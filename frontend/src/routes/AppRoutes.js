@@ -17,7 +17,7 @@ const CertificationPage = lazy(() => import('../pages/Certification/Certificatio
 const EducationPage = lazy(() => import('../pages/Education/EducationPage'));
 const CourseDetailPage = lazy(() => import('../pages/Education/CourseDetailPage'));
 const EventsPage = lazy(() => import('../pages/Events/EventsPage'));
-const GalleryPage = lazy(() => import('../pages/GalleryPage'));
+const GalleryPage = lazy(() => import('../pages/Gallery/GalleryPage'));
 const InquiryPage = lazy(() => import('../pages/Inquiry/InquiryPage'));
 const ContactPage = lazy(() => import('../pages/Contact/ContactPage'));
 const VerifyPage = lazy(() => import('../pages/Verify/VerifyPage'));

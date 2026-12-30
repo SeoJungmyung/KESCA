@@ -1,273 +1,779 @@
-import React, { useState, useEffect } from 'react';
-import { Row, Col, Typography, Card, Tag, Space, Image, Button, Alert } from 'antd';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
-  CameraOutlined,
-  EnvironmentOutlined,
-  CheckCircleOutlined,
-  ClockCircleOutlined,
-  CompassOutlined,
-  SafetyCertificateOutlined,
-  FileTextOutlined,
+  Row,
+  Col,
+  Typography,
+  Card,
+  Tag,
+  Space,
+  Button,
+  Modal,
+  Form,
+  Input,
+  Select,
+  Upload,
+  Radio,
+  Spin,
+  Empty,
+  Alert,
+  List,
+  Popconfirm,
+  Divider,
+  message,
+} from 'antd';
+import {
+  UploadOutlined,
+  PlusOutlined,
+  DeleteOutlined,
+  UserOutlined,
+  PictureOutlined,
+  SwapOutlined,
 } from '@ant-design/icons';
-import { Link } from 'react-router-dom';
-import { getGallery } from '../../api/gallery';
+import {
+  getGallery,
+  getMyGallery,
+  uploadGalleryImage,
+  deleteGalleryImage,
+  getGalleryImageUrl,
+} from '../../api/gallery';
+import { useAuth } from '../../context/AuthContext';
 import SectionTitle from '../../components/common/SectionTitle';
 
 const { Title, Paragraph, Text } = Typography;
+const { TextArea } = Input;
+const { Option } = Select;
 
-// High quality SVG data URIs for Before (greasy/dirty) and After (clean/bare metal) placeholders
-const beforeSvg = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
-  <rect width="600" height="400" fill="#2B241C"/>
-  <rect x="50" y="50" width="500" height="300" rx="8" fill="#3D3023" stroke="#5A4734" stroke-width="4"/>
-  <circle cx="200" cy="180" r="80" fill="#1C140D" opacity="0.8"/>
-  <path d="M120 220 Q200 160 350 240 T500 200" stroke="#1A120B" stroke-width="36" stroke-linecap="round" fill="none"/>
-  <path d="M160 260 Q260 210 420 270" stroke="#23170D" stroke-width="28" stroke-linecap="round" fill="none"/>
-  <text x="300" y="70" font-family="sans-serif" font-size="20" font-weight="bold" fill="#D35400" text-anchor="middle">BEFORE CLEANING — HEAVY GREASE BUILDUP</text>
-  <text x="300" y="340" font-family="sans-serif" font-size="14" fill="#E67E22" text-anchor="middle">Combustible Grease Depth: &gt; 2,500 Microns • Severe Fire Hazard</text>
-</svg>
-`);
+const UPLOAD_ALLOWED_ROLES = ['educator', 'business', 'inspector', 'admin'];
+const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 
-const afterSvg = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
-<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400">
-  <rect width="600" height="400" fill="#1E2A38"/>
-  <rect x="50" y="50" width="500" height="300" rx="8" fill="#2C3E50" stroke="#4A6572" stroke-width="4"/>
-  <circle cx="200" cy="180" r="80" fill="#7F8C8D" opacity="0.3"/>
-  <line x1="80" y1="120" x2="520" y2="120" stroke="#BDC3C7" stroke-width="3" stroke-dasharray="10,10"/>
-  <line x1="80" y1="280" x2="520" y2="280" stroke="#BDC3C7" stroke-width="3" stroke-dasharray="10,10"/>
-  <text x="300" y="70" font-family="sans-serif" font-size="20" font-weight="bold" fill="#27AE60" text-anchor="middle">AFTER CLEANING — RESTORED TO BARE METAL</text>
-  <text x="300" y="200" font-family="sans-serif" font-size="18" font-weight="bold" fill="#ECF0F1" text-anchor="middle">✓ BARE METAL VERIFIED (NFPA 96 &amp; KESCA CODE)</text>
-  <text x="300" y="340" font-family="sans-serif" font-size="14" fill="#2ECC71" text-anchor="middle">Grease Depth: 0 Microns • 100% Code Compliant</text>
-</svg>
-`);
+const STATUS_META = {
+  pending: { color: 'orange', label: 'Pending Approval' },
+  approved: { color: 'green', label: 'Published' },
+  rejected: { color: 'red', label: 'Rejected' },
+};
 
-const fallbackGalleryItems = [
-  {
-    id: 'g-1',
-    title: 'Commercial Hood Plenum & Grease Extraction',
-    contractor: 'Ontario Exhaust Pros',
-    city: 'Toronto, ON',
-    latitude: 43.6532,
-    longitude: -79.3832,
-    date: '2026-11-04',
-    before_image_url: beforeSvg,
-    after_image_url: afterSvg,
-    notes: 'Complete degreasing of grease trough, internal plenum walls, and fire fusible link bracket.',
-    kml_ref: 'KML-TOR-4401',
-  },
-  {
-    id: 'g-2',
-    title: 'Horizontal Duct Access & Cleanout Run',
-    contractor: 'Clean Ducts Inc',
-    city: 'Ottawa, ON',
-    latitude: 45.4215,
-    longitude: -75.6972,
-    date: '2026-10-28',
-    before_image_url: beforeSvg,
-    after_image_url: afterSvg,
-    notes: '24-foot horizontal duct run cleaned to bare steel via UL-listed sealed access ports.',
-    kml_ref: 'KML-OTT-1920',
-  },
-  {
-    id: 'g-3',
-    title: 'Rooftop Centrifugal Upblast Fan & Shroud',
-    contractor: 'GrillGuard Services',
-    city: 'Hamilton, ON',
-    latitude: 43.2557,
-    longitude: -79.8711,
-    date: '2026-10-15',
-    before_image_url: beforeSvg,
-    after_image_url: afterSvg,
-    notes: 'Fan impeller blades washed down, grease drainage collector unclogged, hinge kit inspected.',
-    kml_ref: 'KML-HAM-0814',
-  },
-  {
-    id: 'g-4',
-    title: 'Make-Up Air Supply Intake & Filter Replacement',
-    contractor: 'VentRight Solutions',
-    city: 'Mississauga, ON',
-    latitude: 43.5890,
-    longitude: -79.6441,
-    date: '2026-09-30',
-    before_image_url: beforeSvg,
-    after_image_url: afterSvg,
-    notes: 'Intake damper cleaning and pressure test ensuring adequate air balance for cooking hoods.',
-    kml_ref: 'KML-MIS-5521',
-  },
-];
+const TYPE_META = {
+  general: { color: 'blue', label: 'General' },
+  before: { color: 'volcano', label: 'Before' },
+  after: { color: 'green', label: 'After' },
+};
+
+function groupGalleryItems(images) {
+  const pairMap = {};
+  const result = [];
+
+  for (const img of images || []) {
+    if (
+      img.pair_id &&
+      (img.image_type === 'before' || img.image_type === 'after')
+    ) {
+      if (!pairMap[img.pair_id]) {
+        pairMap[img.pair_id] = {
+          key: `pair-${img.pair_id}`,
+          kind: 'pair',
+          pair_id: img.pair_id,
+          before: null,
+          after: null,
+          title: img.title,
+          description: img.description,
+          user_name: img.user_name,
+        };
+        result.push(pairMap[img.pair_id]);
+      }
+      if (img.image_type === 'before' && !pairMap[img.pair_id].before) {
+        pairMap[img.pair_id].before = img;
+      } else if (img.image_type === 'after' && !pairMap[img.pair_id].after) {
+        pairMap[img.pair_id].after = img;
+      } else {
+        result.push({ key: `single-${img.id}`, kind: 'single', item: img });
+      }
+    } else {
+      result.push({ key: `single-${img.id}`, kind: 'single', item: img });
+    }
+  }
+
+  return result.map((entry) => {
+    if (entry.kind !== 'pair') return entry;
+    if (entry.before && entry.after) {
+      return {
+        ...entry,
+        title: entry.after.title || entry.before.title,
+        description: entry.after.description || entry.before.description,
+        user_name: entry.after.user_name || entry.before.user_name,
+      };
+    }
+    const only = entry.before || entry.after;
+    return { key: `single-${only.id}`, kind: 'single', item: only };
+  });
+}
+
+function generatePairId() {
+  return `pair-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+}
 
 export default function GalleryPage() {
-  const [items, setItems] = useState(fallbackGalleryItems);
+  const { user } = useAuth();
+  const canUpload = Boolean(user && UPLOAD_ALLOWED_ROLES.includes(user.role));
+
+  const [images, setImages] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  const [myImages, setMyImages] = useState([]);
+  const [loadingMine, setLoadingMine] = useState(false);
+
+  const [activeEntry, setActiveEntry] = useState(null);
+
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [imageType, setImageType] = useState('general');
+  const [pairMode, setPairMode] = useState('new');
+  const [form] = Form.useForm();
+
+  const loadGallery = useCallback(() => {
+    setLoading(true);
+    setLoadError('');
+    getGallery()
+      .then((res) => {
+        const list = res && Array.isArray(res.images) ? res.images : [];
+        setImages(list);
+      })
+      .catch((err) => {
+        setLoadError((err && err.message) || 'Failed to load gallery images.');
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const loadMyGallery = useCallback(() => {
+    if (!canUpload) {
+      setMyImages([]);
+      return;
+    }
+    setLoadingMine(true);
+    getMyGallery()
+      .then((res) => {
+        const list = res && Array.isArray(res.images) ? res.images : [];
+        setMyImages(list);
+      })
+      .catch(() => {
+        setMyImages([]);
+      })
+      .finally(() => setLoadingMine(false));
+  }, [canUpload]);
 
   useEffect(() => {
-    getGallery()
-      .then((data) => {
-        if (data && Array.isArray(data) && data.length > 0) {
-          setItems(data);
-        }
-      })
-      .catch(() => {});
-  }, []);
+    loadGallery();
+  }, [loadGallery]);
+
+  useEffect(() => {
+    loadMyGallery();
+  }, [loadMyGallery]);
+
+  const galleryEntries = useMemo(() => groupGalleryItems(images), [images]);
+
+  const existingPairs = useMemo(() => {
+    const seen = new Map();
+    for (const img of myImages) {
+      if (img.pair_id && !seen.has(img.pair_id)) {
+        seen.set(img.pair_id, `${img.pair_id} (${img.title})`);
+      }
+    }
+    return Array.from(seen.entries()).map(([id, label]) => ({ id, label }));
+  }, [myImages]);
+
+  const handleOpenUpload = () => {
+    form.resetFields();
+    setSelectedFile(null);
+    setImageType('general');
+    setPairMode(existingPairs.length > 0 ? 'existing' : 'new');
+    form.setFieldsValue({ image_type: 'general' });
+    setUploadOpen(true);
+  };
+
+  const handleBeforeUpload = (file) => {
+    const lowerName = (file.name || '').toLowerCase();
+    const validExt =
+      lowerName.endsWith('.jpg') ||
+      lowerName.endsWith('.jpeg') ||
+      lowerName.endsWith('.png') ||
+      lowerName.endsWith('.webp');
+    if (!validExt) {
+      message.error('Only JPG, PNG, and WEBP image files are allowed.');
+      return Upload.LIST_IGNORE;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      message.error('Image size must be 10MB or smaller.');
+      return Upload.LIST_IGNORE;
+    }
+    setSelectedFile(file);
+    return false;
+  };
+
+  const handleUploadSubmit = async (values) => {
+    if (!selectedFile) {
+      message.error('Please select an image file to upload.');
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append('image', selectedFile);
+    formData.append('title', values.title.trim());
+    if (values.description && values.description.trim()) {
+      formData.append('description', values.description.trim());
+    }
+    formData.append('image_type', values.image_type);
+
+    if (values.image_type === 'before' || values.image_type === 'after') {
+      let pairId = '';
+      if (pairMode === 'existing' && values.existing_pair_id) {
+        pairId = values.existing_pair_id;
+      } else {
+        pairId =
+          values.new_pair_id && values.new_pair_id.trim()
+            ? values.new_pair_id.trim()
+            : generatePairId();
+      }
+      formData.append('pair_id', pairId);
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await uploadGalleryImage(formData);
+      const createdStatus = res && res.image ? res.image.status : 'pending';
+      if (createdStatus === 'approved') {
+        message.success('Photo uploaded and published.');
+      } else {
+        message.success('Photo uploaded! It is now pending admin approval.');
+      }
+      setUploadOpen(false);
+      setSelectedFile(null);
+      form.resetFields();
+      loadGallery();
+      loadMyGallery();
+    } catch (err) {
+      message.error((err && err.message) || 'Failed to upload photo.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteMine = async (id) => {
+    try {
+      await deleteGalleryImage(id);
+      message.success('Photo deleted.');
+      loadGallery();
+      loadMyGallery();
+    } catch (err) {
+      message.error((err && err.message) || 'Failed to delete photo.');
+    }
+  };
 
   return (
     <div style={{ paddingBottom: 60 }}>
       {/* Banner */}
-      <div style={{ background: '#1B4F72', color: '#fff', padding: '60px 20px', textAlign: 'center' }}>
+      <div
+        style={{
+          background: '#1B4F72',
+          color: '#fff',
+          padding: '60px 20px',
+          textAlign: 'center',
+        }}
+      >
         <div className="container">
           <Tag color="#E67E22" style={{ marginBottom: 12, fontSize: 14, padding: '2px 10px' }}>
-            Verified Proof of Clean
+            KESCA Photo Gallery
           </Tag>
           <Title level={1} style={{ color: '#fff', marginBottom: 16 }}>
-            Before &amp; After Photo Gallery
+            Before &amp; After Gallery
           </Title>
-          <Paragraph style={{ color: 'rgba(255,255,255,0.85)', fontSize: 18, maxWidth: 800, margin: '0 auto' }}>
-            Before/After photos are the proof that grease was removed. With geotagging and timestamps,
-            work quality cannot be faked.
+          <Paragraph
+            style={{
+              color: 'rgba(255,255,255,0.85)',
+              fontSize: 18,
+              maxWidth: 760,
+              margin: '0 auto 24px',
+            }}
+          >
+            Real field photos submitted by KESCA licensed contractors, educators, and inspectors
+            showing commercial kitchen exhaust and ventilation work.
           </Paragraph>
+          {canUpload && (
+            <Button
+              type="primary"
+              size="large"
+              icon={<PlusOutlined />}
+              onClick={handleOpenUpload}
+              style={{
+                background: '#E67E22',
+                borderColor: '#E67E22',
+                fontWeight: 600,
+                height: 46,
+                padding: '0 28px',
+              }}
+            >
+              Upload Photo
+            </Button>
+          )}
         </div>
       </div>
 
+      {/* Main Public Gallery Grid */}
       <section className="section">
         <div className="container">
-          {/* Phase 4 KML Notice (Meeting Decision #8) */}
-          <Alert
-            message="GPS Geotagged Verification &amp; KML Connection"
-            description="All photos displayed are submitted by certified contractors with embedded GPS coordinates and timestamps. Full KML file download and interactive map overlay integration arrives in Phase 4."
-            type="info"
-            showIcon
-            icon={<CompassOutlined />}
-            style={{ marginBottom: 32, borderRadius: 8 }}
-          />
-
           <SectionTitle
-            title="Field Audit Documentation"
-            subtitle="Click on any image to inspect high-resolution detail. Notice the bare metal finish required by KESCA standards."
+            title="Published Photos"
+            subtitle="Click any card to view full-size photos. Matching Before & After photos are displayed side by side."
           />
 
-          <Row gutter={[32, 32]}>
-            {items.map((item) => (
-              <Col xs={24} lg={12} key={item.id}>
-                <Card
-                  hoverable
-                  style={{ borderRadius: 12, overflow: 'hidden' }}
-                  bodyStyle={{ padding: 24 }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
-                    <div>
-                      <Title level={4} style={{ margin: 0, color: '#1B4F72' }}>
+          {loadError && (
+            <Alert
+              type="error"
+              showIcon
+              message="Could not load gallery"
+              description={loadError}
+              style={{ marginBottom: 24 }}
+            />
+          )}
+
+          {loading ? (
+            <div style={{ textAlign: 'center', padding: '64px 0' }}>
+              <Spin size="large" tip="Loading gallery..." />
+            </div>
+          ) : galleryEntries.length === 0 ? (
+            <Empty
+              image={Empty.PRESENTED_IMAGE_SIMPLE}
+              description="No published gallery photos yet."
+              style={{ padding: '48px 0' }}
+            />
+          ) : (
+            <Row gutter={[24, 24]}>
+              {galleryEntries.map((entry) => {
+                if (entry.kind === 'pair') {
+                  return (
+                    <Col xs={24} md={12} lg={12} key={entry.key}>
+                      <Card
+                        hoverable
+                        onClick={() => setActiveEntry(entry)}
+                        style={{ borderRadius: 12, overflow: 'hidden', height: '100%' }}
+                        bodyStyle={{ padding: 20 }}
+                      >
+                        <Row gutter={[8, 8]} style={{ marginBottom: 14 }}>
+                          <Col span={12}>
+                            <div style={{ position: 'relative' }}>
+                              <img
+                                src={getGalleryImageUrl(entry.before.image_path)}
+                                alt={`${entry.title} - Before`}
+                                style={{
+                                  width: '100%',
+                                  height: 210,
+                                  objectFit: 'cover',
+                                  borderRadius: 6,
+                                  display: 'block',
+                                }}
+                              />
+                              <Tag
+                                color="volcano"
+                                style={{
+                                  position: 'absolute',
+                                  top: 8,
+                                  left: 8,
+                                  fontWeight: 700,
+                                  margin: 0,
+                                }}
+                              >
+                                BEFORE
+                              </Tag>
+                            </div>
+                          </Col>
+                          <Col span={12}>
+                            <div style={{ position: 'relative' }}>
+                              <img
+                                src={getGalleryImageUrl(entry.after.image_path)}
+                                alt={`${entry.title} - After`}
+                                style={{
+                                  width: '100%',
+                                  height: 210,
+                                  objectFit: 'cover',
+                                  borderRadius: 6,
+                                  display: 'block',
+                                }}
+                              />
+                              <Tag
+                                color="green"
+                                style={{
+                                  position: 'absolute',
+                                  top: 8,
+                                  left: 8,
+                                  fontWeight: 700,
+                                  margin: 0,
+                                }}
+                              >
+                                AFTER
+                              </Tag>
+                            </div>
+                          </Col>
+                        </Row>
+
+                        <Space style={{ marginBottom: 6 }} wrap>
+                          <Tag color="#1B4F72" icon={<SwapOutlined />}>
+                            Before / After Pair
+                          </Tag>
+                        </Space>
+                        <Title level={4} style={{ color: '#1B4F72', margin: '4px 0 8px' }}>
+                          {entry.title}
+                        </Title>
+                        {entry.description && (
+                          <Paragraph
+                            ellipsis={{ rows: 2 }}
+                            style={{ color: '#555', fontSize: 14, marginBottom: 12 }}
+                          >
+                            {entry.description}
+                          </Paragraph>
+                        )}
+                        <Space size={6} style={{ color: '#718096', fontSize: 13 }}>
+                          <UserOutlined />
+                          <span>{entry.user_name || 'KESCA Member'}</span>
+                        </Space>
+                      </Card>
+                    </Col>
+                  );
+                }
+
+                const item = entry.item;
+                const typeMeta = TYPE_META[item.image_type] || TYPE_META.general;
+                return (
+                  <Col xs={24} sm={12} lg={8} key={entry.key}>
+                    <Card
+                      hoverable
+                      onClick={() => setActiveEntry(entry)}
+                      style={{ borderRadius: 12, overflow: 'hidden', height: '100%' }}
+                      cover={
+                        <div style={{ position: 'relative' }}>
+                          <img
+                            src={getGalleryImageUrl(item.image_path)}
+                            alt={item.title}
+                            style={{
+                              width: '100%',
+                              height: 210,
+                              objectFit: 'cover',
+                              display: 'block',
+                            }}
+                          />
+                          <Tag
+                            color={typeMeta.color}
+                            style={{
+                              position: 'absolute',
+                              top: 10,
+                              left: 10,
+                              fontWeight: 700,
+                              margin: 0,
+                            }}
+                          >
+                            {typeMeta.label.toUpperCase()}
+                          </Tag>
+                        </div>
+                      }
+                      bodyStyle={{ padding: 20 }}
+                    >
+                      <Title level={4} style={{ color: '#1B4F72', margin: '0 0 8px' }}>
                         {item.title}
                       </Title>
-                      <Text type="secondary" style={{ fontSize: 14 }}>
-                        Contractor: <strong>{item.contractor || 'KESCA Accredited Member'}</strong>
-                      </Text>
-                    </div>
-                    <Tag color="#1B4F72" icon={<SafetyCertificateOutlined />}>
-                      KESCA Verified
-                    </Tag>
-                  </div>
-
-                  {/* Side-by-Side Images */}
-                  <Image.PreviewGroup>
-                    <Row gutter={[12, 12]}>
-                      <Col xs={24} sm={12}>
-                        <div style={{ position: 'relative' }}>
-                          <Image
-                            src={item.before_image_url || beforeSvg}
-                            alt="Before cleaning"
-                            style={{ width: '100%', height: 220, objectFit: 'cover', borderRadius: 8 }}
-                          />
-                          <Tag
-                            color="red"
-                            style={{
-                              position: 'absolute',
-                              top: 10,
-                              left: 10,
-                              fontWeight: 700,
-                              boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-                            }}
-                          >
-                            BEFORE
-                          </Tag>
-                        </div>
-                      </Col>
-                      <Col xs={24} sm={12}>
-                        <div style={{ position: 'relative' }}>
-                          <Image
-                            src={item.after_image_url || afterSvg}
-                            alt="After cleaning"
-                            style={{ width: '100%', height: 220, objectFit: 'cover', borderRadius: 8 }}
-                          />
-                          <Tag
-                            color="green"
-                            style={{
-                              position: 'absolute',
-                              top: 10,
-                              left: 10,
-                              fontWeight: 700,
-                              boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
-                            }}
-                          >
-                            AFTER (BARE METAL)
-                          </Tag>
-                        </div>
-                      </Col>
-                    </Row>
-                  </Image.PreviewGroup>
-
-                  <Paragraph style={{ color: '#555', fontSize: 14, marginTop: 16, marginBottom: 12 }}>
-                    {item.notes}
-                  </Paragraph>
-
-                  {/* Metadata Bar */}
-                  <div
-                    style={{
-                      paddingTop: 12,
-                      borderTop: '1px solid #f0f0f0',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      flexWrap: 'wrap',
-                      gap: 8,
-                    }}
-                  >
-                    <Space size={16} wrap>
-                      <span style={{ fontSize: 13, color: '#666' }}>
-                        <EnvironmentOutlined style={{ color: '#E67E22', marginRight: 4 }} />
-                        {item.city} ({item.latitude?.toFixed(4)}, {item.longitude?.toFixed(4)})
-                      </span>
-                      {item.date && (
-                        <span style={{ fontSize: 13, color: '#666' }}>
-                          <ClockCircleOutlined style={{ color: '#1B4F72', marginRight: 4 }} />
-                          {item.date}
-                        </span>
+                      {item.description && (
+                        <Paragraph
+                          ellipsis={{ rows: 2 }}
+                          style={{ color: '#555', fontSize: 14, marginBottom: 12 }}
+                        >
+                          {item.description}
+                        </Paragraph>
                       )}
-                    </Space>
-                    {item.kml_ref && (
-                      <Tag color="geekblue" icon={<FileTextOutlined />}>
-                        {item.kml_ref}
-                      </Tag>
-                    )}
-                  </div>
-                </Card>
-              </Col>
-            ))}
-          </Row>
-
-          <div style={{ marginTop: 48, textAlign: 'center' }}>
-            <Title level={4} style={{ color: '#1B4F72', marginBottom: 12 }}>
-              Are you a contractor ready to submit audit photos?
-            </Title>
-            <Paragraph style={{ color: '#666', maxWidth: 600, margin: '0 auto 20px' }}>
-              Only authenticated KESCA members and certified inspectors can upload portfolio items to the national gallery.
-            </Paragraph>
-            <Link to="/certification">
-              <Button type="primary" size="large" style={{ background: '#1B4F72', borderColor: '#1B4F72' }}>
-                Learn About Photo Audit Certification
-              </Button>
-            </Link>
-          </div>
+                      <Space size={6} style={{ color: '#718096', fontSize: 13 }}>
+                        <UserOutlined />
+                        <span>{item.user_name || 'KESCA Member'}</span>
+                      </Space>
+                    </Card>
+                  </Col>
+                );
+              })}
+            </Row>
+          )}
         </div>
       </section>
+
+      {/* My Submissions (only for logged-in eligible roles) */}
+      {canUpload && (
+        <section className="section section-alt">
+          <div className="container">
+            <Card
+              style={{ borderRadius: 12 }}
+              title={
+                <Space>
+                  <PictureOutlined style={{ color: '#1B4F72' }} />
+                  <span style={{ color: '#1B4F72', fontWeight: 700 }}>My Submissions</span>
+                </Space>
+              }
+              extra={
+                <Button
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  onClick={handleOpenUpload}
+                  style={{ background: '#E67E22', borderColor: '#E67E22' }}
+                >
+                  Upload Photo
+                </Button>
+              }
+            >
+              {loadingMine ? (
+                <div style={{ textAlign: 'center', padding: 32 }}>
+                  <Spin />
+                </div>
+              ) : myImages.length === 0 ? (
+                <Empty
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                  description="You have not uploaded any photos yet."
+                />
+              ) : (
+                <List
+                  itemLayout="horizontal"
+                  dataSource={myImages}
+                  renderItem={(item) => {
+                    const statusMeta = STATUS_META[item.status] || STATUS_META.pending;
+                    const typeMeta = TYPE_META[item.image_type] || TYPE_META.general;
+                    return (
+                      <List.Item
+                        actions={[
+                          <Popconfirm
+                            key="del"
+                            title="Delete this photo?"
+                            onConfirm={() => handleDeleteMine(item.id)}
+                            okText="Delete"
+                            cancelText="Cancel"
+                            okButtonProps={{ danger: true }}
+                          >
+                            <Button type="text" danger icon={<DeleteOutlined />}>
+                              Delete
+                            </Button>
+                          </Popconfirm>,
+                        ]}
+                      >
+                        <List.Item.Meta
+                          avatar={
+                            <img
+                              src={getGalleryImageUrl(item.image_path)}
+                              alt={item.title}
+                              style={{
+                                width: 72,
+                                height: 54,
+                                objectFit: 'cover',
+                                borderRadius: 6,
+                              }}
+                            />
+                          }
+                          title={
+                            <Space wrap>
+                              <Text strong style={{ color: '#1B4F72' }}>
+                                {item.title}
+                              </Text>
+                              <Tag color={typeMeta.color}>{typeMeta.label}</Tag>
+                              <Tag color={statusMeta.color}>{statusMeta.label}</Tag>
+                              {item.pair_id && <Tag color="default">Pair: {item.pair_id}</Tag>}
+                            </Space>
+                          }
+                          description={item.description || 'No description provided.'}
+                        />
+                      </List.Item>
+                    );
+                  }}
+                />
+              )}
+            </Card>
+          </div>
+        </section>
+      )}
+
+      {/* Large View Modal */}
+      <Modal
+        open={Boolean(activeEntry)}
+        onCancel={() => setActiveEntry(null)}
+        footer={null}
+        width={activeEntry && activeEntry.kind === 'pair' ? 960 : 720}
+        title={activeEntry ? activeEntry.kind === 'pair' ? activeEntry.title : activeEntry.item.title : ''}
+      >
+        {activeEntry && activeEntry.kind === 'pair' ? (
+          <div>
+            <Row gutter={[16, 16]}>
+              <Col xs={24} md={12}>
+                <Tag color="volcano" style={{ marginBottom: 8, fontWeight: 700 }}>
+                  BEFORE
+                </Tag>
+                <img
+                  src={getGalleryImageUrl(activeEntry.before.image_path)}
+                  alt={`${activeEntry.title} - Before`}
+                  style={{ width: '100%', maxHeight: 520, objectFit: 'contain', borderRadius: 8, background: '#f5f5f5' }}
+                />
+              </Col>
+              <Col xs={24} md={12}>
+                <Tag color="green" style={{ marginBottom: 8, fontWeight: 700 }}>
+                  AFTER
+                </Tag>
+                <img
+                  src={getGalleryImageUrl(activeEntry.after.image_path)}
+                  alt={`${activeEntry.title} - After`}
+                  style={{ width: '100%', maxHeight: 520, objectFit: 'contain', borderRadius: 8, background: '#f5f5f5' }}
+                />
+              </Col>
+            </Row>
+            <Divider style={{ margin: '16px 0' }} />
+            {activeEntry.description && (
+              <Paragraph style={{ fontSize: 15, color: '#444' }}>
+                {activeEntry.description}
+              </Paragraph>
+            )}
+            <Space size={8} style={{ color: '#718096' }}>
+              <UserOutlined />
+              <span>Uploaded by {activeEntry.user_name || 'KESCA Member'}</span>
+            </Space>
+          </div>
+        ) : activeEntry && activeEntry.kind === 'single' ? (
+          <div>
+            <Tag
+              color={(TYPE_META[activeEntry.item.image_type] || TYPE_META.general).color}
+              style={{ marginBottom: 8, fontWeight: 700 }}
+            >
+              {(TYPE_META[activeEntry.item.image_type] || TYPE_META.general).label.toUpperCase()}
+            </Tag>
+            <img
+              src={getGalleryImageUrl(activeEntry.item.image_path)}
+              alt={activeEntry.item.title}
+              style={{ width: '100%', maxHeight: 560, objectFit: 'contain', borderRadius: 8, background: '#f5f5f5' }}
+            />
+            <Divider style={{ margin: '16px 0' }} />
+            {activeEntry.item.description && (
+              <Paragraph style={{ fontSize: 15, color: '#444' }}>
+                {activeEntry.item.description}
+              </Paragraph>
+            )}
+            <Space size={8} style={{ color: '#718096' }}>
+              <UserOutlined />
+              <span>Uploaded by {activeEntry.item.user_name || 'KESCA Member'}</span>
+            </Space>
+          </div>
+        ) : null}
+      </Modal>
+
+      {/* Upload Photo Modal */}
+      <Modal
+        title="Upload Gallery Photo"
+        open={uploadOpen}
+        onCancel={() => setUploadOpen(false)}
+        footer={null}
+        destroyOnClose
+      >
+        <Form
+          form={form}
+          layout="vertical"
+          onFinish={handleUploadSubmit}
+          initialValues={{ image_type: 'general' }}
+        >
+          <Form.Item label="Image File (JPG, PNG, WEBP — max 10MB)" required>
+            <Upload
+              beforeUpload={handleBeforeUpload}
+              onRemove={() => setSelectedFile(null)}
+              fileList={selectedFile ? [selectedFile] : []}
+              maxCount={1}
+              accept=".jpg,.jpeg,.png,.webp"
+              listType="picture"
+            >
+              <Button icon={<UploadOutlined />}>Select Image</Button>
+            </Upload>
+          </Form.Item>
+
+          <Form.Item
+            name="title"
+            label="Title"
+            rules={[{ required: true, message: 'Please enter a title.' }]}
+          >
+            <Input placeholder="e.g. Restaurant Hood Plenum Cleaning" maxLength={255} />
+          </Form.Item>
+
+          <Form.Item name="description" label="Description (optional)">
+            <TextArea rows={3} placeholder="Add brief notes about the work performed..." />
+          </Form.Item>
+
+          <Form.Item name="image_type" label="Photo Type" rules={[{ required: true }]}>
+            <Select onChange={(val) => setImageType(val)}>
+              <Option value="general">General</Option>
+              <Option value="before">Before</Option>
+              <Option value="after">After</Option>
+            </Select>
+          </Form.Item>
+
+          {(imageType === 'before' || imageType === 'after') && (
+            <div
+              style={{
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderRadius: 8,
+                padding: 16,
+                marginBottom: 20,
+              }}
+            >
+              <Text strong style={{ display: 'block', marginBottom: 8 }}>
+                Before / After Pair
+              </Text>
+              <Radio.Group
+                value={pairMode}
+                onChange={(e) => setPairMode(e.target.value)}
+                style={{ marginBottom: 12 }}
+              >
+                <Radio value="new">Create new pair</Radio>
+                <Radio value="existing" disabled={existingPairs.length === 0}>
+                  Link to existing pair
+                </Radio>
+              </Radio.Group>
+
+              {pairMode === 'existing' ? (
+                <Form.Item
+                  name="existing_pair_id"
+                  label="Existing Pair"
+                  rules={[{ required: true, message: 'Please choose a pair.' }]}
+                  style={{ marginBottom: 0 }}
+                >
+                  <Select placeholder="Select a pair from your submissions">
+                    {existingPairs.map((p) => (
+                      <Option key={p.id} value={p.id}>
+                        {p.label}
+                      </Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              ) : (
+                <Form.Item
+                  name="new_pair_id"
+                  label="New Pair ID (optional — auto-generated if left blank)"
+                  style={{ marginBottom: 0 }}
+                >
+                  <Input placeholder="e.g. toronto-kitchen-01" maxLength={64} />
+                </Form.Item>
+              )}
+            </div>
+          )}
+
+          <Form.Item style={{ marginBottom: 0 }}>
+            <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
+              <Button onClick={() => setUploadOpen(false)}>Cancel</Button>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={submitting}
+                style={{ background: '#E67E22', borderColor: '#E67E22' }}
+              >
+                Submit Photo
+              </Button>
+            </Space>
+          </Form.Item>
+        </Form>
+      </Modal>
     </div>
   );
 }
